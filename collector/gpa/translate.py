@@ -1,15 +1,20 @@
 """Traduction EN→FR gratuite et hors ligne avec Argos Translate (aucune clé, aucun quota).
-Si le modèle est indisponible, la traduction reste « pending » et sera retentée à la collecte suivante."""
+La traduction ne doit JAMAIS faire échouer la collecte : en cas de problème, l'alerte est enregistrée
+avec translation_status = 'pending' (texte original affiché) et retraduite lors d'une collecte suivante."""
 from __future__ import annotations
-import logging, re
+import logging, os, re, time
 
 log = logging.getLogger("gpa.translate")
 
 
 class Translator:
-    def __init__(self):
+    def __init__(self, budget_seconds: float | None = None):
         self._t = None
         self._loaded = False
+        self._broken = False          # coupe-circuit : après une erreur, on n'essaie plus pendant ce lancement
+        self._start: float | None = None
+        self._budget = (float(os.environ.get("TRANSLATE_BUDGET_SECONDS", "1800"))
+                        if budget_seconds is None else budget_seconds)
 
     def _load(self):
         if self._loaded:
@@ -37,20 +42,34 @@ class Translator:
         return self._t
 
     def available(self) -> bool:
-        return self._load() is not None
+        return not self._broken and self._load() is not None
+
+    def _out_of_budget(self) -> bool:
+        if self._start is None:
+            self._start = time.monotonic()
+            return False
+        return time.monotonic() - self._start > self._budget
 
     def to_french(self, text: str | None, lang: str | None) -> str | None:
-        """None si rien à traduire, langue non prise en charge ou moteur indisponible."""
+        """None si rien à traduire, langue non prise en charge, moteur en panne ou budget de temps épuisé."""
         if not text or (lang or "en") != "en":
+            return None
+        if self._broken or self._out_of_budget():
             return None
         t = self._load()
         if t is None:
             return None
-        out = []
-        for para in text.split("\n"):
-            if not para.strip():
-                out.append(para)
-                continue
-            sentences = re.split(r"(?<=[.!?])\s+", para)
-            out.append(" ".join(t.translate(s) for s in sentences if s.strip()))
-        return "\n".join(out)
+        try:
+            out = []
+            for para in text.split("\n"):
+                if not para.strip():
+                    out.append(para)
+                    continue
+                sentences = re.split(r"(?<=[.!?])\s+", para)
+                out.append(" ".join(t.translate(s) for s in sentences if s.strip()))
+            return "\n".join(out)
+        except Exception as e:  # noqa: BLE001
+            log.error("Traduction en échec, désactivée pour ce lancement (alertes laissées « pending ») : %s",
+                      str(e)[:300])
+            self._broken = True
+            return None
