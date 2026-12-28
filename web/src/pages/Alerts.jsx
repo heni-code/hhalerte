@@ -1,11 +1,10 @@
 import { useSearchParams } from 'react-router-dom';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { configured, supabase, unwrap } from '../supabase.js';
 import { useAsync } from '../hooks.js';
 import { SECTORS, RISKS, MEASURES, countryName } from '../labels.js';
 import AlertRow from '../components/AlertRow.jsx';
 import Pager from '../components/Pager.jsx';
-import Skeleton from '../components/Skeleton.jsx';
 
 const SIZE = 20;
 const COLS = 'id,title_original,title_fr,product_name,brand,publication_date,sector,risk_level,source_name,country_published,image_url';
@@ -17,27 +16,13 @@ export default function Alerts() {
   const f = Object.fromEntries(KEYS.map((k) => [k, sp.get(k) || '']));
   const page = Math.max(1, parseInt(sp.get('page') || '1', 10));
   const [draft, setDraft] = useState(f);
-  const same = (a, b) => KEYS.every((k) => (a[k] || '') === (b[k] || ''));
-  const fkey = KEYS.map((k) => sp.get(k) || '').join('|');
-  // Bouton « précédent » du navigateur : on remet les champs en phase avec l'adresse.
-  useEffect(() => { setDraft((d) => (same(d, f) ? d : f)); }, [fkey]);
-  // Filtrage en direct : la recherche se lance 0,35 s après la dernière modification.
-  useEffect(() => {
-    if (same(draft, f)) return undefined;
-    const t = setTimeout(() => {
-      const next = {};
-      KEYS.forEach((k) => { if (draft[k]) next[k] = draft[k]; });
-      setSp(next, { replace: true });
-    }, 350);
-    return () => clearTimeout(t);
-  }, [draft]);
 
   const opts = useAsync(async () => {
     if (!configured) return { countries: [], sources: [] };
     const st = unwrap(await supabase.rpc('get_public_stats')).data;
     const so = unwrap(await supabase.from('sources').select('id,name').neq('id', 'manual').order('name')).data;
     return { countries: st.by_country.map((c) => c.key).filter(Boolean), sources: so };
-  }, [], { key: 'alerts:opts' });
+  }, []);
 
   const res = useAsync(async () => {
     if (!configured) return { rows: [], count: 0 };
@@ -55,7 +40,7 @@ export default function Alerts() {
     if (f.to) q = q.lte('publication_date', f.to);
     const r = unwrap(await q.order('publication_date', { ascending: false }).order('id').range((page - 1) * SIZE, page * SIZE - 1));
     return { rows: r.data, count: r.count || 0 };
-  }, [sp.toString()], { key: `alerts:${sp.toString()}`, keepPrevious: true });
+  }, [sp.toString()]);
 
   const apply = (e) => {
     e.preventDefault();
@@ -89,12 +74,19 @@ export default function Alerts() {
           <button className="btn ghost" type="button" onClick={reset}>Réinitialiser</button>
         </div>
       </form>
+      <section className="risk-help">
+        <b>Comment le niveau de risque est-il attribué ?</b>
+        <p><span className="tag high">Risque élevé</span> Termes de danger graves, par exemple « incendie » ou « étranglement ».</p>
+        <p><span className="tag medium">Risque moyen</span> Par exemple « coupure » ou « brûlure ».</p>
+        <p><span className="tag low">Risque faible</span> Niveau le plus bas du classement.</p>
+        <p className="muted">Classement indicatif attribué par GPA à partir des dangers décrits par la source (règles automatiques, avec correction manuelle possible). Ce n’est pas une évaluation de l’autorité d’origine. <a href="#/methodologie">Méthodologie</a></p>
+      </section>
       {res.error && <div className="error">Erreur de chargement : {res.error}</div>}
-      {res.loading ? <Skeleton rows={8} /> : res.data?.rows.length ? (
-        <div className={res.refreshing ? 'fade' : ''} aria-busy={res.refreshing}>
+      {res.loading ? <p className="muted">Chargement…</p> : res.data?.rows.length ? (
+        <>
           <ul className="rows" style={{ borderTop: '2px solid var(--ink)' }}>{res.data.rows.map((a) => <AlertRow key={a.id} a={a} />)}</ul>
           <Pager page={page} total={res.data.count} size={SIZE} onChange={goto} />
-        </div>
+        </>
       ) : <p>Aucune alerte ne correspond à ces critères. Élargissez la période ou retirez un filtre.</p>}
     </>
   );
