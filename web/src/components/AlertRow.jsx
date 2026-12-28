@@ -11,12 +11,13 @@ export default function AlertRow({ a }) {
       <div className="body">
         <h3><Link to={`/alerte/${a.id}`}>{titleOf(a)}</Link></h3>
         {a.image_url && imgOk && (
-          <img className="thumb" src={a.image_url} alt="" loading="lazy" decoding="async" width="84" height="84" referrerPolicy="no-referrer" onError={() => setImgOk(false)} />
+          <img className="thumb" src={a.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setImgOk(false)} />
         )}
         <div className="meta"><b>{val(a.product_name)}</b>{a.brand ? ` — ${a.brand}` : ''}</div>
+        <div className="meta">Source : <span className="tag"><b>{a.source_name}</b></span></div>
         <div className="meta">
           <span className={`tag ${a.risk_level || 'none'}`}>Risque {riskLabel(a.risk_level).toLowerCase()}</span>{' '}
-          {sectorLabel(a.sector)} — publié par {a.source_name} ({countryName(a.country_published)})
+          {sectorLabel(a.sector)} ({countryName(a.country_published)})
         </div>
       </div>
     </li>
