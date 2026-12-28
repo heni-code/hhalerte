@@ -9,7 +9,6 @@ const TYPES = { api: 'API officielle', file: 'Fichier de données officiel', rss
 // Secteurs couverts par chaque organisme (repérés par son nom).
 const SECTEURS = [
   [/CPSC/i, 'Produits de consommation'],
-  [/FDA/, 'Alimentaire, médicaments, dispositifs médicaux'],
   [/NHTSA/, 'Véhicules, pneus, équipements, sièges auto'],
   [/ACCC|Australia/i, 'Produits de consommation'],
   [/Safety Gate/i, 'Produits non alimentaires'],
