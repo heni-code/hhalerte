@@ -2,6 +2,28 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { countryName, fmtDate, riskLabel, sectorLabel, titleOf, val } from '../labels.js';
 
+// Mise en page des lignes, gardée ici pour ne pas dépendre de styles.css.
+const CSS = `
+li.row{grid-template-columns:6px 8rem 10rem 8rem minmax(0,1fr)}
+li.row .source,li.row .origin{padding:.85rem 0;font-size:.9rem;overflow-wrap:anywhere}
+li.row .source{font-weight:700}
+li.row .origin small{display:block;color:var(--muted)}
+li.row .body>*{grid-column:1}
+li.row .body>.thumb{grid-column:2}
+@media(max-width:700px){
+  li.row{grid-template-columns:6px minmax(0,1fr)}
+  li.row .bar{grid-row:1/5;grid-column:1}
+  li.row .date,li.row .source,li.row .origin,li.row .body{grid-column:2}
+  li.row .source,li.row .origin{padding:.15rem 0}
+  li.row .body{grid-template-columns:1fr}
+  li.row .body>.thumb{grid-column:1;grid-row:auto}
+}`;
+if (typeof document !== 'undefined') {
+  const style = document.createElement('style');
+  style.textContent = CSS;
+  document.head.appendChild(style);
+}
+
 export default function AlertRow({ a }) {
   const [imgOk, setImgOk] = useState(true);
   return (
