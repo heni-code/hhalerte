@@ -10,7 +10,7 @@ from .util import parse_date, redact, trunc
 from ..classify import assess_risk, classify_sector
 
 log = logging.getLogger("gpa.opss")
-URL = "https://www.gov.uk/guidance/product-recalls-and-alerts"
+URL = "https://www.gov.uk/product-safety-alerts-reports-recalls"
 PAGE = 100
 
 
