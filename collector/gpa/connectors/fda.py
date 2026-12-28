@@ -234,7 +234,7 @@ else:
     official_url = ENDPOINTS[kind]
 
 
-        return {
+return {
             "source_record_id": source_record_id,
             "title_original": trunc(desc, 200),
             "product_name": trunc(desc, 300),
