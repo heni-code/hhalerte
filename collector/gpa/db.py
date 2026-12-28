@@ -55,7 +55,7 @@ class Db:
     def touch_source(self, source_id: str, ts_iso: str) -> None:
         self._req("PATCH", f"sources?id=eq.{source_id}", json={"last_successful_collection": ts_iso})
 
-    def pending_translations(self, limit: int = 200) -> list[dict]:
+    def pending_translations(self, limit: int = 1000) -> list[dict]:
         return self._req("GET", "alerts?translation_status=eq.pending&original_language=eq.en"
                                 f"&select=id,title_original,hazard_original,description_original,title_fr,hazard_fr,description_fr&limit={limit}").json()
 
