@@ -7,9 +7,9 @@ import AlertRow from '../components/AlertRow.jsx';
 import Pager from '../components/Pager.jsx';
 
 const SIZE = 20;
-const COLS = 'id,title_original,title_fr,product_name,brand,publication_date,sector,risk_level,source_name,country_published,image_url';
+const COLS = 'id,title_original,title_fr,product_name,brand,publication_date,sector,risk_level,source_name,country_published,country_origin,image_url';
 const clean = (s) => (s || '').replace(/[%,()*\\_]/g, ' ').trim();
-const KEYS = ['q', 'product', 'brand', 'country', 'source', 'sector', 'risk', 'measure', 'from', 'to'];
+const KEYS = ['q', 'product', 'brand', 'country', 'origin', 'source', 'sector', 'risk', 'measure', 'from', 'to'];
 
 export default function Alerts() {
   const [sp, setSp] = useSearchParams();
@@ -18,10 +18,12 @@ export default function Alerts() {
   const [draft, setDraft] = useState(f);
 
   const opts = useAsync(async () => {
-    if (!configured) return { countries: [], sources: [] };
+    if (!configured) return { countries: [], sources: [], origins: [] };
     const st = unwrap(await supabase.rpc('get_public_stats')).data;
     const so = unwrap(await supabase.from('sources').select('id,name').neq('id', 'manual').order('name')).data;
-    return { countries: st.by_country.map((c) => c.key).filter(Boolean), sources: so };
+    const or = unwrap(await supabase.from('public_alerts').select('country_origin').not('country_origin', 'is', null).order('publication_date', { ascending: false }).limit(1000)).data;
+    const origins = [...new Set(or.map((x) => x.country_origin).filter(Boolean))].sort();
+    return { origins, countries: st.by_country.map((c) => c.key).filter(Boolean), sources: so };
   }, []);
 
   const res = useAsync(async () => {
@@ -32,6 +34,7 @@ export default function Alerts() {
     if (clean(f.product)) q = q.ilike('product_name', `%${clean(f.product)}%`);
     if (clean(f.brand)) q = q.ilike('brand', `%${clean(f.brand)}%`);
     if (f.country) q = q.eq('country_published', f.country);
+    if (clean(f.origin)) q = q.ilike('country_origin', `%${clean(f.origin)}%`);
     if (f.source) q = q.eq('source_id', f.source);
     if (f.sector) q = q.eq('sector', f.sector);
     if (f.risk) q = q.eq('risk_level', f.risk);
@@ -63,6 +66,8 @@ export default function Alerts() {
         <label>Produit<input value={draft.product} onChange={set('product')} /></label>
         <label>Marque<input value={draft.brand} onChange={set('brand')} /></label>
         <Sel k="country" label="Pays de publication">{(opts.data?.countries || []).map((c) => <option key={c} value={c}>{countryName(c)}</option>)}</Sel>
+        <label>Pays d’origine<input list="origines" value={draft.origin} onChange={set('origin')} placeholder="Tous" /></label>
+        <datalist id="origines">{(opts.data?.origins || []).map((o) => <option key={o} value={o} />)}</datalist>
         <Sel k="source" label="Organisme source">{(opts.data?.sources || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Sel>
         <Sel k="sector" label="Secteur">{Object.entries(SECTORS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Sel>
         <Sel k="risk" label="Niveau de risque GPA">{Object.entries(RISKS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</Sel>
