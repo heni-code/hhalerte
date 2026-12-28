@@ -74,13 +74,6 @@ export default function Alerts() {
           <button className="btn ghost" type="button" onClick={reset}>Réinitialiser</button>
         </div>
       </form>
-      <section className="risk-help">
-        <b>Comment le niveau de risque est-il attribué ?</b>
-        <p><span className="tag high">Risque élevé</span> Termes de danger graves, par exemple « incendie » ou « étranglement ».</p>
-        <p><span className="tag medium">Risque moyen</span> Par exemple « coupure » ou « brûlure ».</p>
-        <p><span className="tag low">Risque faible</span> Niveau le plus bas du classement.</p>
-        <p className="muted">Classement indicatif attribué par GPA à partir des dangers décrits par la source (règles automatiques, avec correction manuelle possible). Ce n’est pas une évaluation de l’autorité d’origine. <a href="#/methodologie">Méthodologie</a></p>
-      </section>
       {res.error && <div className="error">Erreur de chargement : {res.error}</div>}
       {res.loading ? <p className="muted">Chargement…</p> : res.data?.rows.length ? (
         <>

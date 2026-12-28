@@ -7,7 +7,7 @@ import { SITE } from '../config.js';
 const TYPES = { api: 'API officielle', file: 'Fichier de données officiel', rss: 'Flux RSS', scraping: 'Lecture de pages web' };
 
 export function Sources() {
-  const r = useAsync(async () => (configured ? unwrap(await supabase.from('sources').select('*').neq('id', 'manual').order('active', { ascending: false }).order('name')).data : []), [], { key: 'sources' });
+  const r = useAsync(async () => (configured ? unwrap(await supabase.from('sources').select('*').neq('id', 'manual').order('active', { ascending: false }).order('name')).data : []), []);
   return (
     <>
       <h1>Sources officielles</h1>
@@ -41,6 +41,12 @@ export function Methodology() {
       <p>Le secteur est attribué automatiquement à partir de mots-clés présents dans le titre, le produit et la description, selon 15 catégories. Il peut être inexact ; une correction manuelle est possible et n’efface jamais la donnée d’origine.</p>
       <h2>Niveau de risque GPA</h2>
       <p>Les trois niveaux (élevé, moyen, faible) sont attribués par des règles automatiques fondées sur les termes de danger décrits par la source : par exemple « incendie » ou « étranglement » donnent un niveau élevé, « coupure » ou « brûlure » un niveau moyen. <b>Il s’agit d’une classification indicative de GPA, et non d’une évaluation de l’autorité d’origine.</b> La règle appliquée est indiquée sur chaque fiche.</p>
+      <ul>
+        <li><span className="tag high">Risque élevé</span> Termes de danger graves, par exemple « incendie » ou « étranglement ».</li>
+        <li><span className="tag medium">Risque moyen</span> Par exemple « coupure » ou « brûlure ».</li>
+        <li><span className="tag low">Risque faible</span> Niveau le plus bas du classement.</li>
+      </ul>
+      <p>Une correction manuelle du niveau est possible.</p>
       <h2>Doublons</h2>
       <p>Une même alerte peut être publiée par plusieurs autorités. Le rapprochement automatique entre sources est en cours de développement ; les références de chaque autorité sont conservées.</p>
       <h2>Limites</h2>
