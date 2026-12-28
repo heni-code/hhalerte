@@ -1,20 +1,49 @@
 import { Link } from 'react-router-dom';
 import { configured, supabase, unwrap } from '../supabase.js';
 import { useAsync } from '../hooks.js';
-import { countryName, fmtDate, fmtDateTime } from '../labels.js';
+import { countryName, fmtDateTime } from '../labels.js';
 import { SITE } from '../config.js';
 
 const TYPES = { api: 'API officielle', file: 'Fichier de données officiel', rss: 'Flux RSS', scraping: 'Lecture de pages web' };
+
+// Secteurs couverts par chaque organisme (repérés par son nom).
+const SECTEURS = [
+  [/CPSC/i, 'Produits de consommation'],
+  [/FDA/, 'Alimentaire, médicaments, dispositifs médicaux'],
+  [/NHTSA/, 'Véhicules, pneus, équipements, sièges auto'],
+  [/ACCC|Australia/i, 'Produits de consommation'],
+  [/Safety Gate/i, 'Produits non alimentaires'],
+  [/Canada/i, 'Alimentaire, consommation, santé, véhicules'],
+  [/OECD/i, 'Produits de consommation'],
+  [/RappelConso/i, 'Alimentaire et non alimentaire'],
+  [/OPSS/i, 'Produits de consommation'],
+  [/New Zealand/i, 'Produits de consommation'],
+  [/METI/, 'Produits industriels et de consommation'],
+  [/SAMR/, 'Produits défectueux'],
+  [/NITE/, 'Accidents et risques liés aux produits'],
+];
+
+// Affichées même si elles ne sont pas encore dans la base.
+const AUTRES = [
+  ['oecd', 'OECD GlobalRecalls', 'INT', 'https://globalrecalls.oecd.org/'],
+  ['rappelconso', 'RappelConso', 'FR', 'https://rappel.conso.gouv.fr/'],
+  ['opss', 'OPSS Product Safety', 'GB', 'https://www.gov.uk/product-safety-alerts-reports-recalls'],
+  ['nz_recalls', 'Product Recalls New Zealand', 'NZ', 'https://www.recalls.govt.nz/'],
+  ['meti', 'METI – Product Recall Information', 'JP', 'https://www.meti.go.jp/english/policy/economy/consumer/recall_info.html'],
+  ['samr', 'SAMR – Defective Product Recall Center', 'CN', 'https://www.samrdprc.org.cn/'],
+  ['nite', 'NITE', 'JP', 'https://www.nite.go.jp/english/'],
+].map(([id, name, country, website]) => ({ id, name, country, website }));
 
 export function Sources() {
   const r = useAsync(async () => {
     if (!configured) return [];
     const list = unwrap(await supabase.from('sources').select('*').neq('id', 'manual').order('name')).data;
-    const full = await Promise.all(list.map(async (x) => {
-      const q = unwrap(await supabase.from('public_alerts').select('publication_date', { count: 'exact' })
-        .eq('source_id', x.id).order('publication_date', { ascending: false }).limit(1));
+    const all = [...list, ...AUTRES.filter((n) => !list.some((x) => x.id === n.id))];
+    const full = await Promise.all(all.map(async (x) => {
+      const q = unwrap(await supabase.from('public_alerts').select('publication_date,collection_date', { count: 'exact' })
+        .eq('source_id', x.id).order('collection_date', { ascending: false }).limit(1));
       const count = q.count || 0;
-      return { ...x, count, last: q.data[0]?.publication_date, on: x.active || count > 0 };
+      return { ...x, count, updated: x.last_successful_collection || q.data[0]?.collection_date, on: x.active || count > 0 };
     }));
     return full.sort((a, b) => b.count - a.count);
   }, []);
@@ -26,16 +55,16 @@ export function Sources() {
       {r.error && <div className="error">{r.error}</div>}
       {r.loading ? <p className="muted">Chargement…</p> : <p><b>{list.filter((x) => x.on).length}</b> sources actives sur {list.length}</p>}
       <div className="tablewrap"><table>
-        <thead><tr><th>Source</th><th>Pays</th><th>Accès</th><th>État</th><th>Alertes</th><th>Dernière alerte</th><th>Limites et licence</th></tr></thead>
+        <thead><tr><th>Source</th><th>Pays</th><th>Accès</th><th>État</th><th>Alertes</th><th>Secteurs concernés</th><th>Dernière actualisation</th></tr></thead>
         <tbody>{list.map((x) => (
           <tr key={x.id}>
             <td><a href={x.website} target="_blank" rel="noopener noreferrer">{x.name}</a></td>
-            <td>{countryName(x.country)}</td>
-            <td>{TYPES[x.source_type] || x.source_type}</td>
+            <td>{x.country === 'INT' ? 'International' : countryName(x.country)}</td>
+            <td>{TYPES[x.source_type] || '—'}</td>
             <td><span className={`tag ${x.on ? 'low' : 'none'}`}>{x.on ? 'Active' : 'Pas encore collectée'}</span></td>
             <td><b>{x.count}</b></td>
-            <td>{x.last ? fmtDate(x.last) : '—'}</td>
-            <td className="small">{[x.limitations, x.license_note].filter(Boolean).join(' ').replace(x.on ? 'Connecteur non encore développé.' : '', '')}</td>
+            <td>{SECTEURS.find(([re]) => re.test(x.name))?.[1] || '—'}</td>
+            <td>{x.updated ? fmtDateTime(x.updated) : '—'}</td>
           </tr>))}</tbody>
       </table></div>
     </>
