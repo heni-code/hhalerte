@@ -134,3 +134,9 @@ input,select{border-radius:5px}
   .row .date,.row .source,.row .body{grid-column:2}
   .row .source{padding:.15rem 0}
 }
+/* ===== Alertes sans image ===== */
+.row .body>*{grid-column:1}
+.row .body>.thumb{grid-column:2}
+@media(max-width:600px){
+  .row .body>.thumb{grid-column:1}
+}
