@@ -15,7 +15,7 @@ from .util import strip_html, trunc
 from ..classify import assess_risk, classify_sector
 
 log = logging.getLogger("gpa.product_safety_au")
-FEED = "https://www.productsafety.gov.au/rss/recalls.xml"
+FEED = "https://www.productsafety.gov.au/recalls"
 MAX_PAGES = 20
 CATEGORIES = {  # identifiant de catégorie ACCC -> secteur GPA (None = classement par mots-clés)
     "10001": "toys_childcare", "10017": "chemicals", "10024": "textiles", "10030": "cosmetics",
