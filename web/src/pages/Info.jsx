@@ -25,16 +25,19 @@ export function Sources() {
       <p className="full">GPA ne publie que des avis émis par des autorités ou organismes officiels, sans agrégateur privé. <b>La couverture est partielle</b> et ne constitue pas une couverture mondiale exhaustive.</p>
       {r.error && <div className="error">{r.error}</div>}
       {r.loading ? <p className="muted">Chargement…</p> : <p><b>{list.filter((x) => x.on).length}</b> sources actives sur {list.length}</p>}
-      <div className="sources">{list.map((x) => (
-        <article key={x.id}>
-          <span className={`tag ${x.on ? 'low' : 'none'}`}>{x.on ? 'Active' : 'Pas encore collectée'}</span>
-          <h2><a href={x.website} target="_blank" rel="noopener noreferrer">{x.name}</a></h2>
-          <p className="muted">{countryName(x.country)} · {TYPES[x.source_type] || x.source_type}</p>
-          <p><strong>{x.count}</strong> alertes publiées</p>
-          {x.last && <p>Dernière alerte : {fmtDate(x.last)}</p>}
-          {x.last_successful_collection && <p>Dernière collecte : {fmtDateTime(x.last_successful_collection)}</p>}
-          <p className="small muted">{[x.limitations, x.license_note].filter(Boolean).join(' ').replace(x.on ? 'Connecteur non encore développé.' : '', '')}</p>
-        </article>))}</div>
+      <div className="tablewrap"><table>
+        <thead><tr><th>Source</th><th>Pays</th><th>Accès</th><th>État</th><th>Alertes</th><th>Dernière alerte</th><th>Limites et licence</th></tr></thead>
+        <tbody>{list.map((x) => (
+          <tr key={x.id}>
+            <td><a href={x.website} target="_blank" rel="noopener noreferrer">{x.name}</a></td>
+            <td>{countryName(x.country)}</td>
+            <td>{TYPES[x.source_type] || x.source_type}</td>
+            <td><span className={`tag ${x.on ? 'low' : 'none'}`}>{x.on ? 'Active' : 'Pas encore collectée'}</span></td>
+            <td><b>{x.count}</b></td>
+            <td>{x.last ? fmtDate(x.last) : '—'}</td>
+            <td className="small">{[x.limitations, x.license_note].filter(Boolean).join(' ').replace(x.on ? 'Connecteur non encore développé.' : '', '')}</td>
+          </tr>))}</tbody>
+      </table></div>
     </>
   );
 }
@@ -43,6 +46,11 @@ export function Methodology() {
   return (
     <>
       <h1>Méthodologie</h1>
+      <style>{`.method{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:1rem}
+.method section{background:var(--surface);border:1px solid var(--rule);border-top:3px solid var(--ink);border-radius:6px;padding:1.1rem 1.25rem}
+.method p{max-width:none}
+.method h2{margin:.25rem 0 .5rem;font-size:1.15rem}
+.method ul{padding-left:0;list-style:none}`}</style>
       <div className="method">
       <section>
       <h2>Collecte</h2>
