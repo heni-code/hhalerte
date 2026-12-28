@@ -11,6 +11,7 @@ class Translator:
     def __init__(self, budget_seconds: float | None = None):
         self._t = None
         self._loaded = False
+        self._zh = None               # chinois -> français, chargé au premier besoin
         self._broken = False          # coupe-circuit : après une erreur, on n'essaie plus pendant ce lancement
         self._start: float | None = None
         self._budget = (float(os.environ.get("TRANSLATE_BUDGET_SECONDS", "1800"))
@@ -41,6 +42,27 @@ class Translator:
             self._t = None
         return self._t
 
+    def _load_zh(self):
+        """Argos n'a pas de modèle chinois-français direct : il enchaîne chinois-anglais puis anglais-français."""
+        if self._zh is None:
+            try:
+                import argostranslate.package as pkg
+                import argostranslate.translate as tr
+
+                def get():
+                    langs = {l.code: l for l in tr.get_installed_languages()}
+                    return langs["zh"].get_translation(langs["fr"]) if "zh" in langs and "fr" in langs else None
+
+                self._zh = get()
+                if self._zh is None:
+                    pkg.update_package_index()
+                    cand = [p for p in pkg.get_available_packages() if p.from_code == "zh" and p.to_code == "en"]
+                    pkg.install_from_path(cand[0].download())
+                    self._zh = get()
+            except Exception as e:  # noqa: BLE001
+                log.warning("Traduction du chinois indisponible : %s", e)
+        return self._zh
+
     def available(self) -> bool:
         return not self._broken and self._load() is not None
 
@@ -52,11 +74,13 @@ class Translator:
 
     def to_french(self, text: str | None, lang: str | None) -> str | None:
         """None si rien à traduire, langue non prise en charge, moteur en panne ou budget de temps épuisé."""
-        if not text or (lang or "en") != "en":
+        if not text or (lang or "en") not in ("en", "zh"):
             return None
         if self._broken or self._out_of_budget():
             return None
         t = self._load()
+        if lang == "zh" and t is not None:
+            t = self._load_zh()
         if t is None:
             return None
         try:

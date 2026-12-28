@@ -16,13 +16,14 @@ from .connectors.product_safety_au import ProductSafetyAUConnector
 from .connectors.rappelconso import RappelConsoConnector
 from .connectors.opss import OPSSConnector
 from .connectors.oecd import OECDConnector
+from .connectors.samr import SAMRConnector
 from .db import Db
 from .translate import Translator
 
 CONNECTORS = {"cpsc": CPSCConnector, "safety_gate": SafetyGateConnector, "health_canada": HealthCanadaConnector,
               "fda": FDAConnector, "nhtsa": NHTSAConnector, "product_safety_au": ProductSafetyAUConnector,
               "rappelconso": RappelConsoConnector, "opss": OPSSConnector,
-              "oecd": OECDConnector}
+              "oecd": OECDConnector, "samr": SAMRConnector}
 HISTORY_START = date(2026, 1, 1)
 OVERLAP_DAYS = 3          # on relit quelques jours pour rattraper les publications tardives
 log = logging.getLogger("gpa")
@@ -30,7 +31,7 @@ log = logging.getLogger("gpa")
 
 def _translate_fields(row: dict, tr: Translator) -> None:
     lang = row.get("original_language")
-    if lang != "en":
+    if lang not in ("en", "zh"):
         row["translation_status"] = "not_needed" if lang == "fr" else "pending"
         return
     complete = True
@@ -106,7 +107,7 @@ def retranslate_pending(db: Db, tr: Translator) -> int:
                 continue
             if a.get(fr):
                 continue
-            t = tr.to_french(a[orig], "en")
+            t = tr.to_french(a[orig], a.get("original_language") or "en")
             if t is None:
                 complete = False
             else:
@@ -121,7 +122,7 @@ def retranslate_pending(db: Db, tr: Translator) -> int:
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser()
-    p.add_argument("--source", default="all", help="cpsc | safety_gate | health_canada | fda | nhtsa | product_safety_au | rappelconso | opss | oecd | all")
+    p.add_argument("--source", default="all", help="cpsc | safety_gate | health_canada | fda | nhtsa | product_safety_au | rappelconso | opss | oecd | samr | all")
     p.add_argument("--since", type=date.fromisoformat)
     p.add_argument("--until", type=date.fromisoformat, default=date.today())
     p.add_argument("--dry-run", action="store_true")
