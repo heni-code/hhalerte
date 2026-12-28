@@ -7,11 +7,31 @@ import logging, os, re, time
 log = logging.getLogger("gpa.translate")
 
 
+MAX_CHARS = 220          # au-delà, le modèle tronque souvent la fin de la phrase
+
+
+def _pieces(line: str) -> list[str]:
+    """Découpe en phrases (ponctuation occidentale et chinoise/japonaise), puis en morceaux courts."""
+    out: list[str] = []
+    for sentence in re.split(r"(?<=[.!?])\s+|(?<=[。！？；])", line):
+        sentence = sentence.strip()
+        while len(sentence) > MAX_CHARS:
+            head = sentence[:MAX_CHARS]
+            cut = max(head.rfind(c) for c in (";", ",", "，", "、", " "))
+            cut = cut + 1 if cut > 40 else MAX_CHARS
+            out.append(sentence[:cut].strip())
+            sentence = sentence[cut:].strip()
+        if sentence:
+            out.append(sentence)
+    return out
+
+
 class Translator:
     def __init__(self, budget_seconds: float | None = None):
         self._t = None
         self._loaded = False
-        self._zh = None               # chinois -> français, chargé au premier besoin
+        self._errors = 0
+        self._via: dict = {}          # chinois/japonais -> français, chargés au premier besoin
         self._broken = False          # coupe-circuit : après une erreur, on n'essaie plus pendant ce lancement
         self._start: float | None = None
         self._budget = (float(os.environ.get("TRANSLATE_BUDGET_SECONDS", "1800"))
@@ -42,26 +62,26 @@ class Translator:
             self._t = None
         return self._t
 
-    def _load_zh(self):
-        """Argos n'a pas de modèle chinois-français direct : il enchaîne chinois-anglais puis anglais-français."""
-        if self._zh is None:
+    def _load_via(self, code: str):
+        """Argos n'a pas de modèle français direct pour le chinois et le japonais : il enchaîne avec puis anglais-français."""
+        if self._via.get(code) is None:
             try:
                 import argostranslate.package as pkg
                 import argostranslate.translate as tr
 
                 def get():
                     langs = {l.code: l for l in tr.get_installed_languages()}
-                    return langs["zh"].get_translation(langs["fr"]) if "zh" in langs and "fr" in langs else None
+                    return langs[code].get_translation(langs["en"]) if code in langs and "en" in langs else None
 
-                self._zh = get()
-                if self._zh is None:
+                self._via[code] = get()
+                if self._via.get(code) is None:
                     pkg.update_package_index()
-                    cand = [p for p in pkg.get_available_packages() if p.from_code == "zh" and p.to_code == "en"]
+                    cand = [p for p in pkg.get_available_packages() if p.from_code == code and p.to_code == "en"]
                     pkg.install_from_path(cand[0].download())
-                    self._zh = get()
+                    self._via[code] = get()
             except Exception as e:  # noqa: BLE001
-                log.warning("Traduction du chinois indisponible : %s", e)
-        return self._zh
+                log.warning("Traduction (%s) indisponible : %s", code, e)
+        return self._via.get(code)
 
     def available(self) -> bool:
         return not self._broken and self._load() is not None
@@ -74,26 +94,28 @@ class Translator:
 
     def to_french(self, text: str | None, lang: str | None) -> str | None:
         """None si rien à traduire, langue non prise en charge, moteur en panne ou budget de temps épuisé."""
-        if not text or (lang or "en") not in ("en", "zh"):
+        if not text or (lang or "en") not in ("en", "zh", "ja"):
             return None
         if self._broken or self._out_of_budget():
             return None
-        t = self._load()
-        if lang == "zh" and t is not None:
-            t = self._load_zh()
-        if t is None:
+        code = lang or "en"
+        en_fr = self._load()
+        if en_fr is None:
             return None
+        steps = [en_fr]
+        if code != "en":                       # chinois/japonais : vers l'anglais, puis vers le français
+            to_en = self._load_via(code)
+            if to_en is None:
+                return None
+            steps = [to_en, en_fr]
         try:
-            out = []
-            for para in text.split("\n"):
-                if not para.strip():
-                    out.append(para)
-                    continue
-                sentences = re.split(r"(?<=[.!?])\s+", para)
-                out.append(" ".join(t.translate(s) for s in sentences if s.strip()))
-            return "\n".join(out)
+            for step in steps:                 # on redécoupe en phrases à chaque étape
+                text = "\n".join(
+                    " ".join(step.translate(p) for p in _pieces(line)) for line in text.split("\n"))
+            self._errors = 0
+            return text
         except Exception as e:  # noqa: BLE001
-            log.error("Traduction en échec, désactivée pour ce lancement (alertes laissées « pending ») : %s",
-                      str(e)[:300])
-            self._broken = True
+            self._errors += 1
+            self._broken = self._errors >= 3   # une erreur isolée n'arrête plus toute la traduction
+            log.error("Traduction en échec (alerte laissée « pending ») : %s", str(e)[:300])
             return None
