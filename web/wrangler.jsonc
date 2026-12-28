@@ -7,3 +7,9 @@
     "not_found_handling": "single-page-application"
   }
 }
+{
+  "name": "hhalerte",
+  "triggers": {
+    "crons": ["0 */6 * * *"]
+  }
+}
