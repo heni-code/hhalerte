@@ -14,12 +14,11 @@ const SECTEURS = [
   [/ACCC|Australia/i, 'Produits de consommation'],
   [/Safety Gate/i, 'Produits non alimentaires'],
   [/Canada/i, 'Alimentaire, consommation, santé, véhicules'],
-  [/OECD/i, 'Produits de consommation'],
+  [/OECD/i, 'Produits de consommation (dont rappels du Japon)'],
   [/RappelConso/i, 'Alimentaire et non alimentaire'],
   [/OPSS/i, 'Produits de consommation'],
   [/New Zealand/i, 'Produits de consommation'],
   [/SAMR/, 'Produits défectueux'],
-
 ];
 
 // Affichées même si elles ne sont pas encore dans la base.
@@ -35,7 +34,7 @@ export function Sources() {
   const r = useAsync(async () => {
     if (!configured) return [];
     const list = unwrap(await supabase.from('sources').select('*').neq('id', 'manual').order('name')).data;
-    const all = [...list, ...AUTRES.filter((n) => !list.some((x) => x.id === n.id))];
+    const all = [...list, ...AUTRES.filter((n) => !list.some((x) => x.id === n.id))].filter((x) => x.id !== 'meti' && x.id !== 'nite');
     const full = await Promise.all(all.map(async (x) => {
       const q = unwrap(await supabase.from('public_alerts').select('publication_date,collection_date', { count: 'exact' })
         .eq('source_id', x.id).order('collection_date', { ascending: false }).limit(1));
