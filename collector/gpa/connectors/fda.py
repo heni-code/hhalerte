@@ -213,20 +213,26 @@ class FDAConnector(Connector):
         )
 
         # Lien officiel FDA
-        if num:
-            query = f'recall_number:"{num}"'
-            official_url = (
-                ENDPOINTS[kind] + "?" +
-                urlencode({"search": query})
-            )
-        elif event_id:
-            query = f'event_id:"{event_id}"'
-            official_url = (
-                ENDPOINTS[kind] + "?" +
-                urlencode({"search": query})
-            )
-        else:
-            official_url = ENDPOINTS[kind]
+       
+from urllib.parse import quote
+
+if num:
+    query = f'recall_number:"{num}"'
+    official_url = (
+        ENDPOINTS[kind]
+        + "?search="
+        + query.replace(" ", "%20").replace('"', "%22")
+    )
+elif event_id:
+    query = f'event_id:"{event_id}"'
+    official_url = (
+        ENDPOINTS[kind]
+        + "?search="
+        + query.replace(" ", "%20").replace('"', "%22")
+    )
+else:
+    official_url = ENDPOINTS[kind]
+
 
         return {
             "source_record_id": source_record_id,
