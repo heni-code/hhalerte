@@ -8,10 +8,11 @@ import argparse, logging, os, sys
 from datetime import date, datetime, timedelta, timezone
 
 from .connectors.cpsc import CPSCConnector
+from .connectors.safety_gate import SafetyGateConnector
 from .db import Db
 from .translate import Translator
 
-CONNECTORS = {"cpsc": CPSCConnector}
+CONNECTORS = {"cpsc": CPSCConnector, "safety_gate": SafetyGateConnector}
 HISTORY_START = date(2026, 1, 1)
 OVERLAP_DAYS = 3          # on relit quelques jours pour rattraper les publications tardives
 log = logging.getLogger("gpa")
@@ -22,13 +23,15 @@ def _translate_fields(row: dict, tr: Translator) -> None:
     if lang != "en":
         row["translation_status"] = "not_needed" if lang == "fr" else "pending"
         return
-    title = tr.to_french(row.get("title_original"), lang)
-    hazard = tr.to_french(row.get("hazard_original"), lang)
-    desc = tr.to_french(row.get("description_original"), lang)
-    row.update(title_fr=title, hazard_fr=hazard, description_fr=desc)
-    ok = all(v is not None for v, src in ((title, row.get("title_original")), (hazard, row.get("hazard_original")),
-                                          (desc, row.get("description_original"))) if src)
-    row["translation_status"] = "done" if ok else "pending"
+    complete = True
+    for orig, fr in (("title_original", "title_fr"), ("hazard_original", "hazard_fr"),
+                     ("description_original", "description_fr")):
+        if not row.get(orig):
+            continue
+        if not row.get(fr):                      # texte français officiel absent -> traduction automatique
+            row[fr] = tr.to_french(row[orig], lang)
+        complete = complete and row.get(fr) is not None
+    row["translation_status"] = "done" if complete else "pending"
 
 
 def collect(source_id: str, db: Db | None, tr: Translator, since: date | None, until: date) -> dict:
@@ -81,21 +84,34 @@ def collect(source_id: str, db: Db | None, tr: Translator, since: date | None, u
 
 
 def retranslate_pending(db: Db, tr: Translator) -> int:
+    """Complète les traductions manquantes (sans jamais écraser un texte français déjà présent)."""
     if not tr.available():
         return 0
     n = 0
     for a in db.pending_translations():
-        t, h, d = (tr.to_french(a.get(k), "en") for k in ("title_original", "hazard_original", "description_original"))
-        if all(v is not None for v, k in ((t, "title_original"), (h, "hazard_original"), (d, "description_original"))
-               if a.get(k)):
-            db.update_alert(a["id"], {"title_fr": t, "hazard_fr": h, "description_fr": d, "translation_status": "done"})
-            n += 1
+        upd, complete = {}, True
+        for orig, fr in (("title_original", "title_fr"), ("hazard_original", "hazard_fr"),
+                         ("description_original", "description_fr")):
+            if not a.get(orig):
+                continue
+            if a.get(fr):
+                continue
+            t = tr.to_french(a[orig], "en")
+            if t is None:
+                complete = False
+            else:
+                upd[fr] = t
+        if complete:
+            upd["translation_status"] = "done"
+        if upd:
+            db.update_alert(a["id"], upd)
+            n += complete
     return n
 
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser()
-    p.add_argument("--source", default="all", help="cpsc | all")
+    p.add_argument("--source", default="all", help="cpsc | safety_gate | all")
     p.add_argument("--since", type=date.fromisoformat)
     p.add_argument("--until", type=date.fromisoformat, default=date.today())
     p.add_argument("--dry-run", action="store_true")
@@ -111,6 +127,11 @@ def main(argv=None) -> int:
 
     failed = False
     for sid in (CONNECTORS if a.source == "all" else [a.source]):
+        if a.source == "all" and db is not None:
+            src = db.source(sid)
+            if src is not None and not src.get("active", True):
+                log.info("[%s] source désactivée dans l'administration : ignorée", sid)
+                continue
         try:
             log.info("[%s] %s", sid, collect(sid, db, tr, a.since, a.until))
         except Exception:  # noqa: BLE001 — une source en panne n'arrête pas les autres

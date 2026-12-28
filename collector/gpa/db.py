@@ -57,7 +57,7 @@ class Db:
 
     def pending_translations(self, limit: int = 200) -> list[dict]:
         return self._req("GET", "alerts?translation_status=eq.pending&original_language=eq.en"
-                                f"&select=id,title_original,hazard_original,description_original&limit={limit}").json()
+                                f"&select=id,title_original,hazard_original,description_original,title_fr,hazard_fr,description_fr&limit={limit}").json()
 
     def update_alert(self, alert_id: str, fields: dict) -> None:
         self._req("PATCH", f"alerts?id=eq.{alert_id}", json=fields)

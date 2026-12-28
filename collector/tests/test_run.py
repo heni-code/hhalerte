@@ -64,3 +64,10 @@ def test_error_is_logged_and_raised(monkeypatch):
     except RuntimeError:
         pass
     assert db.logs[-1]["status"] == "error" and "API down" in db.logs[-1]["error_message"]
+
+
+def test_official_french_text_is_not_overwritten():
+    row = {"original_language": "en", "title_original": "A.", "hazard_original": "B.", "description_original": "C.",
+           "title_fr": "Officiel", "hazard_fr": None, "description_fr": None}
+    run._translate_fields(row, FakeTr())
+    assert row["title_fr"] == "Officiel" and row["hazard_fr"] == "FR:B." and row["translation_status"] == "done"
