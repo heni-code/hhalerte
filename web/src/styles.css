@@ -106,3 +106,18 @@ th{background:#e6ebef;font-weight:600;white-space:nowrap}
 .narrow{max-width:26rem;margin:3rem auto}
 .status-ok{color:var(--low);font-weight:600} .status-err{color:var(--high);font-weight:600}
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+
+/* Fluidité : transitions douces, chargement progressif */
+.row:hover{background:#f7f9fb}
+.fade{opacity:.5;pointer-events:none}
+.skel .line{height:.8rem;margin:.35rem 0;background:#e6ebef}
+.skel .date .line{margin-top:.55rem}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  @keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+  main.wrap>*{animation:fadein .2s ease-out both}
+  .fade{transition:opacity .15s}
+  .row{transition:background-color .12s}
+  .bars .fill{transition:width .4s ease}
+  .skel .line{background:linear-gradient(90deg,#e6ebef 25%,#f4f7f9 50%,#e6ebef 75%);background-size:200% 100%;animation:shimmer 1.4s linear infinite}
+}

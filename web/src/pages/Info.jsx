@@ -7,7 +7,7 @@ import { SITE } from '../config.js';
 const TYPES = { api: 'API officielle', file: 'Fichier de données officiel', rss: 'Flux RSS', scraping: 'Lecture de pages web' };
 
 export function Sources() {
-  const r = useAsync(async () => (configured ? unwrap(await supabase.from('sources').select('*').neq('id', 'manual').order('active', { ascending: false }).order('name')).data : []), []);
+  const r = useAsync(async () => (configured ? unwrap(await supabase.from('sources').select('*').neq('id', 'manual').order('active', { ascending: false }).order('name')).data : []), [], { key: 'sources' });
   return (
     <>
       <h1>Sources officielles</h1>

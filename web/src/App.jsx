@@ -1,10 +1,11 @@
+import { lazy, Suspense } from 'react';
 import { HashRouter, Routes, Route } from 'react-router-dom';
 import Layout from './components/Layout.jsx';
 import Home from './pages/Home.jsx';
 import Alerts from './pages/Alerts.jsx';
 import AlertDetail from './pages/AlertDetail.jsx';
 import { Sources, Methodology, About, Contact, Legal } from './pages/Info.jsx';
-import AdminApp from './admin/AdminApp.jsx';
+const AdminApp = lazy(() => import('./admin/AdminApp.jsx'));
 
 export default function App() {
   return (
@@ -21,7 +22,7 @@ export default function App() {
           <Route path="/mentions-legales" element={<Legal />} />
           <Route path="*" element={<p>Page introuvable. <a href="#/">Retour à l’accueil</a></p>} />
         </Route>
-        <Route path="/admin" element={<AdminApp />} />
+        <Route path="/admin" element={<Suspense fallback={<div className="wrap"><p>Chargement…</p></div>}><AdminApp /></Suspense>} />
       </Routes>
     </HashRouter>
   );

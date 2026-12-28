@@ -4,14 +4,15 @@ import { useAsync } from '../hooks.js';
 import { countryName, fmtDateTime, riskLabel, sectorLabel } from '../labels.js';
 import AlertRow from '../components/AlertRow.jsx';
 import Bars from '../components/Bars.jsx';
+import Skeleton from '../components/Skeleton.jsx';
 
 const COLS = 'id,title_original,title_fr,product_name,brand,publication_date,sector,risk_level,source_name,country_published,image_url';
 
 export default function Home() {
-  const stats = useAsync(async () => (configured ? unwrap(await supabase.rpc('get_public_stats')).data : null), []);
+  const stats = useAsync(async () => (configured ? unwrap(await supabase.rpc('get_public_stats')).data : null), [], { key: 'home:stats' });
   const latest = useAsync(async () => (configured
     ? unwrap(await supabase.from('public_alerts').select(COLS).order('publication_date', { ascending: false }).order('collection_date', { ascending: false }).limit(12)).data
-    : []), []);
+    : []), [], { key: 'home:latest' });
   const s = stats.data;
   return (
     <>
@@ -21,7 +22,7 @@ export default function Home() {
         <section>
           <div className="section-head"><h2>Dernières alertes</h2><Link to="/alertes">Toutes les alertes</Link></div>
           {latest.error && <div className="error">Impossible de charger les alertes : {latest.error}</div>}
-          {latest.loading ? <p className="muted">Chargement…</p> : latest.data?.length ? (
+          {latest.loading ? <Skeleton rows={6} /> : latest.data?.length ? (
             <ul className="rows">{latest.data.map((a) => <AlertRow key={a.id} a={a} />)}</ul>
           ) : <p className="muted">Aucune alerte enregistrée pour le moment.</p>}
         </section>

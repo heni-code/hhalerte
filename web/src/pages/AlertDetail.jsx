@@ -14,7 +14,7 @@ export default function AlertDetail() {
     if (!a) return null;
     const srcs = unwrap(await supabase.from('public_alert_sources').select('*').eq('alert_id', id)).data;
     return { a, srcs };
-  }, [id]);
+  }, [id], { key: `alert:${id}` });
 
   if (r.loading) return <p className="muted">Chargement…</p>;
   if (r.error) return <div className="error">Erreur de chargement : {r.error}</div>;

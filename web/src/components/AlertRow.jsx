@@ -11,7 +11,7 @@ export default function AlertRow({ a }) {
       <div className="body">
         <h3><Link to={`/alerte/${a.id}`}>{titleOf(a)}</Link></h3>
         {a.image_url && imgOk && (
-          <img className="thumb" src={a.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setImgOk(false)} />
+          <img className="thumb" src={a.image_url} alt="" loading="lazy" decoding="async" width="84" height="84" referrerPolicy="no-referrer" onError={() => setImgOk(false)} />
         )}
         <div className="meta"><b>{val(a.product_name)}</b>{a.brand ? ` — ${a.brand}` : ''}</div>
         <div className="meta">
