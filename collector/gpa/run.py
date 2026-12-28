@@ -10,22 +10,20 @@ from datetime import date, datetime, timedelta, timezone
 from .connectors.cpsc import CPSCConnector
 from .connectors.safety_gate import SafetyGateConnector
 from .connectors.health_canada import HealthCanadaConnector
-from .connectors.fda import FDAConnector
 from .connectors.nhtsa import NHTSAConnector
 from .connectors.product_safety_au import ProductSafetyAUConnector
 from .connectors.rappelconso import RappelConsoConnector
 from .connectors.opss import OPSSConnector
 from .connectors.oecd import OECDConnector
 from .connectors.samr import SAMRConnector
-from .connectors.meti import METIConnector
+
 from .db import Db
 from .translate import Translator
 
 CONNECTORS = {"cpsc": CPSCConnector, "safety_gate": SafetyGateConnector, "health_canada": HealthCanadaConnector,
-              "fda": FDAConnector, "nhtsa": NHTSAConnector, "product_safety_au": ProductSafetyAUConnector,
+              "nhtsa": NHTSAConnector, "product_safety_au": ProductSafetyAUConnector,
               "rappelconso": RappelConsoConnector, "opss": OPSSConnector,
-              "oecd": OECDConnector, "samr": SAMRConnector,
-              "meti": METIConnector}
+              "oecd": OECDConnector, "samr": SAMRConnecto}
 HISTORY_START = date(2026, 1, 1)
 OVERLAP_DAYS = 3          # on relit quelques jours pour rattraper les publications tardives
 log = logging.getLogger("gpa")
@@ -124,7 +122,7 @@ def retranslate_pending(db: Db, tr: Translator) -> int:
 
 def main(argv=None) -> int:
     p = argparse.ArgumentParser()
-    p.add_argument("--source", default="all", help="cpsc | safety_gate | health_canada | fda | nhtsa | product_safety_au | rappelconso | opss | oecd | samr | meti | all")
+    p.add_argument("--source", default="all", help="cpsc | safety_gate | health_canada |  nhtsa | product_safety_au | rappelconso | opss | oecd | samr | all")
     p.add_argument("--since", type=date.fromisoformat)
     p.add_argument("--until", type=date.fromisoformat, default=date.today())
     p.add_argument("--dry-run", action="store_true")
