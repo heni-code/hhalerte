@@ -23,7 +23,7 @@ from .translate import Translator
 CONNECTORS = {"cpsc": CPSCConnector, "safety_gate": SafetyGateConnector, "health_canada": HealthCanadaConnector,
               "nhtsa": NHTSAConnector, "product_safety_au": ProductSafetyAUConnector,
               "rappelconso": RappelConsoConnector, "opss": OPSSConnector,
-              "oecd": OECDConnector, "samr": SAMRConnecto}
+              "oecd": OECDConnector, "samr": SAMRConnector,}
 HISTORY_START = date(2026, 1, 1)
 OVERLAP_DAYS = 3          # on relit quelques jours pour rattraper les publications tardives
 log = logging.getLogger("gpa")
