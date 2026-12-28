@@ -1,30 +1,40 @@
 import { Link } from 'react-router-dom';
 import { configured, supabase, unwrap } from '../supabase.js';
 import { useAsync } from '../hooks.js';
-import { countryName, fmtDateTime } from '../labels.js';
+import { countryName, fmtDate, fmtDateTime } from '../labels.js';
 import { SITE } from '../config.js';
 
 const TYPES = { api: 'API officielle', file: 'Fichier de données officiel', rss: 'Flux RSS', scraping: 'Lecture de pages web' };
 
 export function Sources() {
-  const r = useAsync(async () => (configured ? unwrap(await supabase.from('sources').select('*').neq('id', 'manual').order('active', { ascending: false }).order('name')).data : []), []);
+  const r = useAsync(async () => {
+    if (!configured) return [];
+    const list = unwrap(await supabase.from('sources').select('*').neq('id', 'manual').order('name')).data;
+    const full = await Promise.all(list.map(async (x) => {
+      const q = unwrap(await supabase.from('public_alerts').select('publication_date', { count: 'exact' })
+        .eq('source_id', x.id).order('publication_date', { ascending: false }).limit(1));
+      const count = q.count || 0;
+      return { ...x, count, last: q.data[0]?.publication_date, on: x.active || count > 0 };
+    }));
+    return full.sort((a, b) => b.count - a.count);
+  }, []);
+  const list = r.data || [];
   return (
     <>
       <h1>Sources officielles</h1>
-      <p>GPA ne publie que des avis émis par des autorités ou organismes officiels, sans agrégateur privé. <b>La couverture est partielle</b> : elle se limite aux sources marquées « Active » ci-dessous et ne constitue pas une couverture mondiale exhaustive.</p>
+      <p className="full">GPA ne publie que des avis émis par des autorités ou organismes officiels, sans agrégateur privé. <b>La couverture est partielle</b> et ne constitue pas une couverture mondiale exhaustive.</p>
       {r.error && <div className="error">{r.error}</div>}
-      <div className="tablewrap"><table>
-        <thead><tr><th>Source</th><th>Pays</th><th>Accès</th><th>État</th><th>Dernière collecte</th><th>Limites et licence</th></tr></thead>
-        <tbody>{(r.data || []).map((s) => (
-          <tr key={s.id}>
-            <td><a href={s.website} target="_blank" rel="noopener noreferrer">{s.name}</a></td>
-            <td>{countryName(s.country)}</td>
-            <td>{TYPES[s.source_type] || s.source_type}</td>
-            <td>{s.active ? <span className="status-ok">Active</span> : 'Pas encore collectée'}</td>
-            <td>{s.active ? fmtDateTime(s.last_successful_collection) : '—'}</td>
-            <td className="small">{[s.limitations, s.license_note].filter(Boolean).join(' ')}</td>
-          </tr>))}</tbody>
-      </table></div>
+      {r.loading ? <p className="muted">Chargement…</p> : <p><b>{list.filter((x) => x.on).length}</b> sources actives sur {list.length}</p>}
+      <div className="sources">{list.map((x) => (
+        <article key={x.id}>
+          <span className={`tag ${x.on ? 'low' : 'none'}`}>{x.on ? 'Active' : 'Pas encore collectée'}</span>
+          <h2><a href={x.website} target="_blank" rel="noopener noreferrer">{x.name}</a></h2>
+          <p className="muted">{countryName(x.country)} · {TYPES[x.source_type] || x.source_type}</p>
+          <p><strong>{x.count}</strong> alertes publiées</p>
+          {x.last && <p>Dernière alerte : {fmtDate(x.last)}</p>}
+          {x.last_successful_collection && <p>Dernière collecte : {fmtDateTime(x.last_successful_collection)}</p>}
+          <p className="small muted">{[x.limitations, x.license_note].filter(Boolean).join(' ').replace(x.on ? 'Connecteur non encore développé.' : '', '')}</p>
+        </article>))}</div>
     </>
   );
 }
@@ -33,12 +43,20 @@ export function Methodology() {
   return (
     <>
       <h1>Méthodologie</h1>
+      <div className="method">
+      <section>
       <h2>Collecte</h2>
       <p>Un programme interroge automatiquement chaque source officielle toutes les 6 heures. Chaque source est traitée séparément : la panne de l’une n’empêche pas les autres. Le contenu brut reçu est conservé tel quel, avec le lien vers l’avis officiel et la date de collecte.</p>
+      </section>
+      <section>
       <h2>Traduction</h2>
       <p>Les titres, dangers et descriptions rédigés en anglais sont traduits en français par un moteur de traduction automatique. Ces traductions peuvent comporter des erreurs. Le texte original reste toujours consultable sur chaque fiche. Tant que la traduction n’est pas disponible, le texte original est affiché.</p>
+      </section>
+      <section>
       <h2>Classement par secteur</h2>
       <p>Le secteur est attribué automatiquement à partir de mots-clés présents dans le titre, le produit et la description, selon 15 catégories. Il peut être inexact ; une correction manuelle est possible et n’efface jamais la donnée d’origine.</p>
+      </section>
+      <section>
       <h2>Niveau de risque GPA</h2>
       <p>Les trois niveaux (élevé, moyen, faible) sont attribués par des règles automatiques fondées sur les termes de danger décrits par la source : par exemple « incendie » ou « étranglement » donnent un niveau élevé, « coupure » ou « brûlure » un niveau moyen. <b>Il s’agit d’une classification indicative de GPA, et non d’une évaluation de l’autorité d’origine.</b> La règle appliquée est indiquée sur chaque fiche.</p>
       <ul>
@@ -47,10 +65,16 @@ export function Methodology() {
         <li><span className="tag low">Risque faible</span> Niveau le plus bas du classement.</li>
       </ul>
       <p>Une correction manuelle du niveau est possible.</p>
+      </section>
+      <section>
       <h2>Doublons</h2>
       <p>Une même alerte peut être publiée par plusieurs autorités. Le rapprochement automatique entre sources est en cours de développement ; les références de chaque autorité sont conservées.</p>
+      </section>
+      <section>
       <h2>Limites</h2>
       <p>GPA peut manquer une alerte ou présenter un retard. Les informations absentes de la source sont affichées « Non précisé » et ne sont jamais complétées. Pour toute décision de sécurité, consultez l’avis officiel via le lien de chaque fiche. Voir aussi les <Link to="/sources">sources collectées</Link>.</p>
+      </section>
+      </div>
     </>
   );
 }
