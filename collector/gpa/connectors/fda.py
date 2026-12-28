@@ -13,7 +13,7 @@ import re
 import time
 from datetime import date
 from typing import Iterator
-from urllib.parse import urlencode
+from urllib.parse import quote, urlencode
 
 from .base import Connector, make_session, content_hash
 from .cpsc import windows
@@ -78,7 +78,6 @@ class FDAConnector(Connector):
                         timeout=90,
                     )
 
-                    # 404 : aucun résultat pour cette fenêtre
                     if r.status_code == 404:
                         break
 
@@ -133,7 +132,7 @@ class FDAConnector(Connector):
         num = str(r.get("recall_number") or "").strip()
         event_id = str(r.get("event_id") or "").strip()
 
-        # Empreinte stable de l'enregistrement
+        # Empreinte stable
         record_hash = content_hash(raw)
 
         # Identifiant principal ou secondaire
@@ -232,8 +231,9 @@ class FDAConnector(Connector):
             )
         )
 
-        # Lien officiel FDA
+        # Liens officiels FDA
         if kind == "device":
+            # Base officielle CDRH pour les dispositifs médicaux
             if num:
                 official_url = (
                     "https://www.accessdata.fda.gov/scripts/"
@@ -261,10 +261,25 @@ class FDAConnector(Connector):
                 )
 
         else:
-            official_url = (
-                "https://www.fda.gov/safety/"
-                "recalls-market-withdrawals-safety-alerts"
-            )
+            # Recherche individuelle dans openFDA
+            if num:
+                query = f'recall_number:"{num}"'
+                official_url = (
+                    ENDPOINTS[kind]
+                    + "?search="
+                    + quote(query, safe=":")
+                )
+
+            elif event_id:
+                query = f'event_id:"{event_id}"'
+                official_url = (
+                    ENDPOINTS[kind]
+                    + "?search="
+                    + quote(query, safe=":")
+                )
+
+            else:
+                official_url = ENDPOINTS[kind]
 
         # Enregistrement normalisé
         return {
