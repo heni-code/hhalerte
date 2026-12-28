@@ -60,6 +60,9 @@ class RappelConsoConnector(Connector):
         seen: set[str] = set()
         for rec in data:
             rid = _get(rec, "id", "numero_fiche", "reference_fiche")
+            category = _get(rec, "categorie_produit", "categorie_de_produit") or ""
+            if "aliment" in category.lower():          # l'alimentaire est exclu
+                continue
             if rid and rid not in seen:
                 seen.add(rid)
                 yield rec
