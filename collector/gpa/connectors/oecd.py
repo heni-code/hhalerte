@@ -14,7 +14,7 @@ from ..classify import assess_risk, classify_sector
 log = logging.getLogger("gpa.oecd")
 URL = "https://globalrecalls.oecd.org/ws/rss.xqy"
 # Pays déjà collectés directement chez l'autorité d'origine : ignorés pour éviter les doublons.
-DEJA_COUVERTS = {"US", "CA", "AU", "GB", "EU"}
+DEJA_COUVERTS = {"US", "CA", "GB", "EU"}
 _CODE = re.compile(r"/Recall/([A-Z]{2})/([A-Z]{2})/", re.I)
 
 
