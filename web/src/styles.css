@@ -130,3 +130,12 @@ input,select{border-radius:5px}
 .row .body>*{grid-column:1}
 .row .body>.thumb{grid-column:2}
 @media(max-width:600px){.row .body>.thumb{grid-column:1}}
+
+/* ===== Méthodologie et sources ===== */
+p.full{max-width:none}
+.method,.sources{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:1rem}
+.method section,.sources article{background:var(--surface);border:1px solid var(--rule);border-top:3px solid var(--ink);border-radius:6px;padding:1.1rem 1.25rem}
+.method h2,.sources h2{margin:.25rem 0 .5rem;font-size:1.15rem}
+.method ul{padding-left:0;list-style:none}.method li{margin-bottom:.4rem}
+.sources p{margin:0 0 .35rem}
+.sources strong{font-size:1.6rem}
