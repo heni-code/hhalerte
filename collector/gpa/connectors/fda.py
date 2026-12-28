@@ -13,7 +13,7 @@ import re
 import time
 from datetime import date
 from typing import Iterator
-from urllib.parse import quote
+from urllib.parse import urlencode
 
 from .base import Connector, make_session, content_hash
 from .cpsc import windows
@@ -233,24 +233,38 @@ class FDAConnector(Connector):
         )
 
         # Lien officiel FDA
-        if num:
-            query = f'recall_number:"{num}"'
-            official_url = (
-                ENDPOINTS[kind]
-                + "?search="
-                + quote(query, safe=":")
-            )
+        if kind == "device":
+            if num:
+                official_url = (
+                    "https://www.accessdata.fda.gov/scripts/"
+                    "cdrh/cfdocs/cfRes/res.cfm?"
+                    + urlencode({
+                        "recallnumber": num,
+                        "start_search": "1",
+                    })
+                )
 
-        elif event_id:
-            query = f'event_id:"{event_id}"'
-            official_url = (
-                ENDPOINTS[kind]
-                + "?search="
-                + quote(query, safe=":")
-            )
+            elif event_id:
+                official_url = (
+                    "https://www.accessdata.fda.gov/scripts/"
+                    "cdrh/cfdocs/cfRes/res.cfm?"
+                    + urlencode({
+                        "event_id": event_id,
+                        "start_search": "1",
+                    })
+                )
+
+            else:
+                official_url = (
+                    "https://www.accessdata.fda.gov/scripts/"
+                    "cdrh/cfdocs/cfRes/res.cfm"
+                )
 
         else:
-            official_url = ENDPOINTS[kind]
+            official_url = (
+                "https://www.fda.gov/safety/"
+                "recalls-market-withdrawals-safety-alerts"
+            )
 
         # Enregistrement normalisé
         return {
