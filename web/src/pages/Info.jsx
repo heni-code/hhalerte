@@ -18,9 +18,8 @@ const SECTEURS = [
   [/RappelConso/i, 'Alimentaire et non alimentaire'],
   [/OPSS/i, 'Produits de consommation'],
   [/New Zealand/i, 'Produits de consommation'],
-  [/METI/, 'Produits industriels et de consommation'],
   [/SAMR/, 'Produits défectueux'],
-  [/NITE/, 'Accidents et risques liés aux produits'],
+
 ];
 
 // Affichées même si elles ne sont pas encore dans la base.
@@ -29,9 +28,7 @@ const AUTRES = [
   ['rappelconso', 'RappelConso', 'FR', 'https://rappel.conso.gouv.fr/'],
   ['opss', 'OPSS Product Safety', 'GB', 'https://www.gov.uk/product-safety-alerts-reports-recalls'],
   ['nz_recalls', 'Product Recalls New Zealand', 'NZ', 'https://www.recalls.govt.nz/'],
-  ['meti', 'METI – Product Recall Information', 'JP', 'https://www.meti.go.jp/english/policy/economy/consumer/recall_info.html'],
   ['samr', 'SAMR – Defective Product Recall Center', 'CN', 'https://www.samrdprc.org.cn/'],
-  ['nite', 'NITE', 'JP', 'https://www.nite.go.jp/english/'],
 ].map(([id, name, country, website]) => ({ id, name, country, website }));
 
 export function Sources() {
