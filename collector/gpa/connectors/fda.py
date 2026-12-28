@@ -13,7 +13,7 @@ import re
 import time
 from datetime import date
 from typing import Iterator
-from urllib.parse import urlencode
+from urllib.parse import quote
 
 from .base import Connector, make_session, content_hash
 from .cpsc import windows
@@ -32,8 +32,10 @@ ENDPOINTS = {
 def _sector(kind: str, text: str) -> str:
     if kind == "device":
         return "medical_devices"
+
     if kind == "drug":
         return "other"
+
     return (
         "supplements"
         if re.search(r"dietary supplement|supplement", text, re.I)
@@ -71,14 +73,18 @@ class FDAConnector(Connector):
                         params["api_key"] = key
 
                     r = self.session.get(
-                        url, params=params, timeout=90
+                        url,
+                        params=params,
+                        timeout=90,
                     )
 
+                    # 404 : aucun résultat pour cette fenêtre
                     if r.status_code == 404:
                         break
 
                     r.raise_for_status()
                     data = r.json()
+
                     results = data.get("results")
 
                     if not isinstance(results, list):
@@ -89,7 +95,10 @@ class FDAConnector(Connector):
 
                     for rec in results:
                         count += 1
-                        yield {"kind": kind, "rec": rec}
+                        yield {
+                            "kind": kind,
+                            "rec": rec,
+                        }
 
                     skip += len(results)
 
@@ -110,7 +119,10 @@ class FDAConnector(Connector):
 
             log.info(
                 "FDA %s %s→%s : %d enregistrements",
-                kind, since, until, count
+                kind,
+                since,
+                until,
+                count,
             )
 
     def normalize(self, raw: dict) -> dict:
@@ -132,20 +144,23 @@ class FDAConnector(Connector):
             source_record_id = (
                 f"{kind}:unclassified:{event_id}:{record_hash[:16]}"
             )
+
             log.warning(
                 "FDA/%s : rappel sans recall_number, "
                 "event_id=%s ; identifiant secondaire utilisé",
-                kind, event_id
+                kind,
+                event_id,
             )
 
         else:
             source_record_id = (
                 f"{kind}:unidentified:{record_hash}"
             )
+
             log.warning(
                 "FDA/%s : rappel sans recall_number ni event_id ; "
                 "identifiant basé sur le contenu utilisé",
-                kind
+                kind,
             )
 
         # Informations produit
@@ -182,7 +197,9 @@ class FDAConnector(Connector):
         d = parse_date(r.get("report_date"))
 
         # Marques
-        brands = (r.get("openfda") or {}).get("brand_name") or []
+        brands = (
+            (r.get("openfda") or {}).get("brand_name") or []
+        )
 
         if isinstance(brands, str):
             brands = [brands]
@@ -197,24 +214,23 @@ class FDAConnector(Connector):
                     r.get("voluntary_mandated"),
                     (
                         f"Statut : {r['status']}"
-                        if r.get("status") else None
+                        if r.get("status")
+                        else None
                     ),
                     (
                         f"Quantité : {r['product_quantity']}"
-                        if r.get("product_quantity") else None
+                        if r.get("product_quantity")
+                        else None
                     ),
                     (
                         f"Distribution : "
                         f"{trunc(r['distribution_pattern'], 200)}"
-                        if r.get("distribution_pattern") else None
+                        if r.get("distribution_pattern")
+                        else None
                     ),
                 ],
             )
         )
-
-        # Lien officiel FDA
-       
-from urllib.parse import quote
 
         # Lien officiel FDA
         if num:
@@ -222,18 +238,21 @@ from urllib.parse import quote
             official_url = (
                 ENDPOINTS[kind]
                 + "?search="
-                + query.replace(" ", "%20").replace('"', "%22")
+                + quote(query, safe=":")
             )
+
         elif event_id:
             query = f'event_id:"{event_id}"'
             official_url = (
                 ENDPOINTS[kind]
                 + "?search="
-                + query.replace(" ", "%20").replace('"', "%22")
+                + quote(query, safe=":")
             )
+
         else:
             official_url = ENDPOINTS[kind]
 
+        # Enregistrement normalisé
         return {
             "source_record_id": source_record_id,
             "title_original": trunc(desc, 200),
