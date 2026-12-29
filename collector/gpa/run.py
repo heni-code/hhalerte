@@ -9,6 +9,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from .connectors.cpsc import CPSCConnector
 from .connectors.safety_gate import SafetyGateConnector
+from .connectors.safety_gate_web import SafetyGateWebConnector as SafetyGateConnector
 from .connectors.health_canada import HealthCanadaConnector
 from .connectors.nhtsa import NHTSAConnector
 from .connectors.product_safety_au import ProductSafetyAUConnector
