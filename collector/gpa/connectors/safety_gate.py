@@ -10,7 +10,7 @@ format n'est pas reconnu, l'erreur affiche les balises trouvées pour permettre 
 from __future__ import annotations
 import logging, re, time
 import xml.etree.ElementTree as ET
-from datetime import date
+from datetime import date, timedelta
 from typing import Iterator
 
 from .base import Connector, make_session, content_hash
@@ -151,7 +151,13 @@ class SafetyGateConnector(Connector):
         return out
 
     def fetch(self, since: date, until: date) -> Iterator[dict]:
-        en_reports = [r for r in self._reports("en") if r["date"] is None or since <= r["date"] <= until]
+        # La date de la liste XML peut précéder la mise en ligne : on revérifie toujours les 3 dernières semaines.
+        # Les alertes déjà enregistrées ne sont pas dupliquées.
+        since = since - timedelta(days=21)
+        reports = self._reports("en")
+        for r in sorted((r for r in reports if r["date"]), key=lambda r: r["date"], reverse=True)[:3]:
+            log.info("Safety Gate, liste officielle : %s daté du %s", r["reference"], r["date"])
+        en_reports = [r for r in reports if r["date"] is None or since <= r["date"] <= until]
         try:
             fr_reports = {r["reference"]: r for r in self._reports("fr")}
         except Exception as e:  # noqa: BLE001 — le français est un plus, pas une condition
