@@ -5,7 +5,7 @@ import { useAsync } from '../hooks.js';
 import { countryName, fmtDate, fmtDateTime, measureLabel, riskLabel, sectorLabel } from '../labels.js';
 import AlertRow from '../components/AlertRow.jsx';
 
-const COLS = 'id,title_original,title_fr,product_name,brand,publication_date,sector,risk_level,country_published,country_origin,source_name,image_url';
+const COLS = 'id,title_original,title_fr,product_name,brand,publication_date,sector,risk_level,country_published,country_origin,source_name,image_url,hazard_original,hazard_fr';
 const nf = (n) => Number(n ?? 0).toLocaleString('fr-FR');
 const pct = (n, total) => (total ? Math.round((n / total) * 100) : 0);
 const COLORS = { high: '#b3261e', medium: '#a85b00', low: '#2e6b4a' };
