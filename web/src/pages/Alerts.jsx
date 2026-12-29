@@ -7,7 +7,7 @@ import AlertRow from '../components/AlertRow.jsx';
 import Pager from '../components/Pager.jsx';
 
 const SIZE = 20;
-const COLS = 'id,title_original,title_fr,product_name,brand,publication_date,sector,risk_level,source_name,country_published,country_origin,image_url';
+const COLS = 'id,title_original,title_fr,product_name,brand,publication_date,sector,risk_level,source_name,country_published,country_origin,image_url,hazard_original,hazard_fr';
 const clean = (s) => (s || '').replace(/[%,()*\\_]/g, ' ').trim();
 const KEYS = ['q', 'product', 'brand', 'country', 'origin', 'source', 'sector', 'risk', 'measure', 'from', 'to'];
 
