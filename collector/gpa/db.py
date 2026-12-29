@@ -56,8 +56,12 @@ class Db:
         self._req("PATCH", f"sources?id=eq.{source_id}", json={"last_successful_collection": ts_iso})
 
     def pending_translations(self, limit: int = 1000) -> list[dict]:
-        return self._req("GET", "alerts?translation_status=eq.pending&original_language=in.(en,zh,ja)"
-                                f"&select=id,original_language,title_original,hazard_original,description_original,title_fr,hazard_fr,description_fr&limit={limit}").json()
+        """Alertes à traduire : d'abord chinois/japonais (peu nombreuses, sans texte français officiel), puis anglais, les plus récentes d'abord."""
+        sel = ("select=id,original_language,title_original,hazard_original,description_original,title_fr,hazard_fr,description_fr"
+               "&order=publication_date.desc.nullslast")
+        asia = self._req("GET", f"alerts?translation_status=eq.pending&original_language=in.(zh,ja)&{sel}&limit=300").json()
+        rest = self._req("GET", f"alerts?translation_status=eq.pending&original_language=eq.en&{sel}&limit={limit}").json()
+        return asia + rest
 
     def update_alert(self, alert_id: str, fields: dict) -> None:
         self._req("PATCH", f"alerts?id=eq.{alert_id}", json=fields)
