@@ -31,3 +31,25 @@ export function countryName(code) {
   try { dn = dn || new Intl.DisplayNames(['fr'], { type: 'region' }); return dn.of(code) || code; } catch { return code; }
 }
 export const titleOf = (a) => a.title_fr || a.title_original || NA;
+
+// ── Type de risque : catégorie de danger déduite automatiquement du texte du danger (puis du titre). Indicatif. ──
+const plain = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const RISK_TYPES = [
+  ['Allergène non déclaré', /allerg|undeclared|non declare/],
+  ['Contamination / microbiologique', /listeri|salmonel|e\.? ?coli|escherichia|cronobacter|bacteri|microb|botulis|staphylo|norovirus|clostridi|moisissure|\bmou?ld\b|contaminat/],
+  ['Corps étranger', /corps etranger|foreign (body|object|material)|morceaux? de (verre|plastique|metal)|\bglass\b|fragment/],
+  ['Étouffement / ingestion', /etouff|etrangl|suffoc|asphyx|\bchok|strangul|ingest|avale|swallow|aimant|magnet|piles? bouton|button batter/],
+  ['Choc électrique', /electrocut|choc electri|electric shock|court-?circuit|decharge electri|isolation electri|electrical (hazard|shock)/],
+  ['Incendie / explosion', /incendi|depart de feu|\bfeu\b|\bfire\b|surchauff|echauff|overheat|inflamm|flamm|ignit|explos|combust|thermal runaway|emballement/],
+  ['Brûlure', /brulur|\bburns?\b|scald|ebouillant/],
+  ['Sécurité routière', /accident|collision|\bcrash|frein|brake|airbag|steering|perte de controle|loss of control|conduite/],
+  ['Chimique / toxique', /chimi|toxi|plomb|\blead\b|cadmium|nickel|phtalat|phthalat|\bcmr\b|carcinog|poison|empoisonn|substance|solvant|benzene|formaldehy|mercur|irritation/],
+  ['Blessure / chute', /blessur|coupur|lacerat|chute|tomb|ecrasement|pincement|fractur|injur|\bcuts?\b|\bfalls?\b|tip.?over|bascul|crush|pinch|entrap|coince|trauma/],
+  ['Audition / vision', /auditi|hearing|\bvision\b|\bvue\b|\boeil\b|\byeux\b|\beyes?\b/],
+  ['Santé / dispositif médical', /sterilit|efficacite|dosage|posologie|effets? indesirable|implant|pacemaker|dispositif medical/],
+];
+const typeOf = (text) => { const t = plain(text); const hit = RISK_TYPES.find(([, rx]) => rx.test(t)); return hit ? hit[0] : null; };
+export function riskType(a) {
+  const hazard = a.hazard_fr || a.hazard_original;
+  return typeOf(hazard) || typeOf(`${a.title_fr || ''} ${a.title_original || ''}`) || (hazard ? 'Autre danger' : NA);
+}
