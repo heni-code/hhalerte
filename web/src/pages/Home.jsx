@@ -11,9 +11,9 @@ const COLS = 'id,title_original,title_fr,product_name,brand,publication_date,sec
 const nf = (n) => Number(n).toLocaleString('fr-FR');
 const has = (v) => v !== undefined && v !== null;
 
-function Fig({ value, label, note }) {
+function Fig({ value, label, note, tone = '' }) {
   return (
-    <div className="kpi">
+    <div className={`kpi ${tone}`}>
       <strong>{value}</strong>
       <span>{label}</span>
       {note && <small>{note}</small>}
@@ -57,7 +57,7 @@ export default function Home() {
         <Fig value={s ? nf(s.total) : '…'} label="alertes enregistrées" note={richer && s.first_date ? `depuis le ${fmtDate(s.first_date)}` : null} />
         {richer && <Fig value={nf(s.last7)} label="sur les 7 derniers jours" />}
         <Fig value={s ? nf(s.recent) : '…'} label="sur les 30 derniers jours" />
-        {richer && pctHigh !== null && <Fig value={`${pctHigh} %`} label="à risque élevé (30 jours)" note={`${nf(s.high30)} alertes`} />}
+        {richer && pctHigh !== null && <Fig value={`${pctHigh} %`} label="à risque élevé (30 jours)" tone="high" note={`${nf(s.high30)} alertes`} />}
         {richer && <Fig value={nf(s.sources)} label="organismes sources" note={`${nf(s.countries)} pays de publication`} />}
       </section>
       <p className="small muted kpi-note">Dernière collecte réussie : {s ? fmtDateTime(s.last_collection) : '…'}. Le niveau de risque est une classification indicative de GPA, pas une évaluation officielle.</p>
