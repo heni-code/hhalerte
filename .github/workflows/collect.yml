@@ -32,7 +32,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.local/share/argos-translate
-          key: argos-en-fr-v2
+          key: argos-en-fr-v3
       - name: Tests des connecteurs (hors ligne)
         run: pip install pytest && pytest -q
       - name: Collecte
