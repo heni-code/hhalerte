@@ -17,7 +17,7 @@ export default function App() {
           <Route path="/alertes" element={<Alerts />} />
           <Route path="/alerte/:id" element={<AlertDetail />} />
           <Route path="/sources" element={<Sources />} />
-          <Route path="/sources" element={<Statistiques />} />
+          <Route path="/stats" element={<Statistiques />} />
           <Route path="/methodologie" element={<Methodology />} />
           <Route path="/a-propos" element={<About />} />
           <Route path="/contact" element={<Contact />} />
