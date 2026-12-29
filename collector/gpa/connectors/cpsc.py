@@ -65,7 +65,7 @@ class CPSCConnector(Connector):
         images = raw.get("Images") or []
         image = next((i.get("URL") for i in images if isinstance(i, dict) and i.get("URL")), None)
         countries = _names(raw.get("ManufacturerCountries"), "Country")
-        pub = (raw.get("LastPublishDate") or raw.get("LastPublishedDate") or "")[:10] or None
+        pub = (raw.get("RecallDate") or "")[:10] or None
         product_name = _join(product_names)
 
         sector = classify_sector(" ".join(filter(None, [title, product_name, description])))
