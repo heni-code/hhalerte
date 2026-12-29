@@ -14,6 +14,7 @@ export default function Layout() {
             <NavLink to="/" end>Accueil</NavLink>
             <NavLink to="/alertes">Toutes les alertes</NavLink>
             <NavLink to="/sources">Sources officielles</NavLink>
+            <NavLink to="/stats">Statistiques</NavLink>
             <NavLink to="/methodologie">Méthodologie</NavLink>
             <NavLink to="/a-propos">À propos</NavLink>
           </nav>
