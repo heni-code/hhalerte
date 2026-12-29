@@ -11,7 +11,7 @@ const SECTEURS = [
   [/CPSC/i, 'Produits de consommation'],
   [/NHTSA/, 'Véhicules, pneus, équipements, sièges auto'],
   [/ACCC|Australia/i, 'Produits de consommation'],
-  [/Safety Gate/i, 'Produits non alimentaires'],
+  [/Safety Gate|Rapex/i, 'Produits non alimentaires'],
   [/Canada/i, 'Alimentaire, consommation, santé, véhicules'],
   [/OECD/i, 'Produits de consommation (dont rappels du Japon)'],
   [/RappelConso/i, 'Alimentaire et non alimentaire'],
