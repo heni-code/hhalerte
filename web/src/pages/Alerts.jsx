@@ -21,6 +21,9 @@ export default function Alerts() {
     if (!configured) return { countries: [], sources: [], origins: [] };
     const st = unwrap(await supabase.rpc('get_public_stats')).data;
     const so = unwrap(await supabase.from('sources').select('id,name').neq('id', 'manual').order('name')).data;
+    const ORDRE = ['safety_gate', 'rappelconso', 'oecd', 'opss', 'samr', 'cpsc', 'nhtsa', 'health_canada'];
+    const rang = (x) => { const i = ORDRE.indexOf(x.id); return i < 0 ? ORDRE.length : i; };
+    so.sort((a, b) => rang(a) - rang(b));
     const or = unwrap(await supabase.from('public_alerts').select('country_origin').not('country_origin', 'is', null).order('publication_date', { ascending: false }).limit(1000)).data;
     const origins = [...new Set(or.map((x) => x.country_origin).filter(Boolean))].sort();
     return { origins, countries: st.by_country.map((c) => c.key).filter(Boolean), sources: so };
