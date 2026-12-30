@@ -4,6 +4,7 @@ La date de publication est first_published_at ; public_timestamp n'est jamais ut
 Date indisponible = None (NULL en base)."""
 from __future__ import annotations
 import html
+import json
 import logging
 import re
 from datetime import date
@@ -12,11 +13,13 @@ from typing import Iterator
 from .base import Connector, make_session, content_hash
 from .util import parse_date, redact, strip_html, trunc
 from ..classify import assess_risk, classify_sector
+from ..images import image_from_pdf
 
 log = logging.getLogger("gpa.opss")
 SEARCH_URL = "https://www.gov.uk/api/search.json"
 CONTENT_URL = "https://www.gov.uk/api/content"
 PAGE = 100
+PDF = re.compile(r"https://assets\.publishing\.service\.gov\.uk/media/[\w-]+/[^\"\\<> ]+?\.pdf", re.I)
 # Titre « Hazard » puis tout le texte jusqu'au titre suivant.
 HAZARD = re.compile(r"<h([23])\b[^>]*>\s*Hazards?\s*</h\1>(.*?)(?=<h[23]\b|\Z)", re.S | re.I)
 
@@ -82,7 +85,9 @@ class OPSSConnector(Connector):
                 body = details.get("body")
                 if isinstance(body, list):          # certaines fiches donnent plusieurs formats
                     body = next((b.get("content") for b in body if b.get("content_type") == "text/html"), None)
-                yield {**rec, "_first_published_at": first,
+                pdf = PDF.search(json.dumps(fiche))
+                image = image_from_pdf(self.session, pdf.group(0), "opss-" + link.rstrip("/").rsplit("/", 1)[-1][:120]) if pdf else None
+                yield {**rec, "image_url": image, "_first_published_at": first,
                        "_public_updated_at": fiche.get("public_updated_at"),
                        "hazard": extract_hazard(body)}
             if len(results) < PAGE:
@@ -113,7 +118,7 @@ class OPSSConnector(Connector):
             "measure_type": "recall" if (title or "").lower().startswith("product recall") else "warning",
             "measure_detail": None,
             "official_url": "https://www.gov.uk" + link if link.startswith("/") and not link.startswith("//") else None,
-            "image_url": None,
+            "image_url": raw.get("image_url"),
             "original_language": "en",
             "raw_data": raw,
             "content_hash": content_hash(raw),
