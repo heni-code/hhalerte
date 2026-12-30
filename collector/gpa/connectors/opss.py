@@ -122,30 +122,52 @@ class OPSSConnector(Connector):
 
             return {}
 
+  
+    # --------------------------------------------------
+    # EXTRACTION DU DANGER (HAZARD)
+    # --------------------------------------------------
+    def _extract_hazard(self, url: str) -> str | None:
+        try:
+            r = self.session.get(
+                url,
+                timeout=60,
+            )
+            r.raise_for_status()
+
+            soup = BeautifulSoup(r.text, "html.parser")
+
+            for heading in soup.find_all(["h2", "h3"]):
+                if heading.get_text(" ", strip=True).lower() == "hazard":
+                    content = []
+
+                    for element in heading.find_all_next():
+                        if element.name in ["h2", "h3"]:
+                            break
+
+                        if element.name in ["p", "li"]:
+                            text = element.get_text(" ", strip=True)
+                            if text:
+                                content.append(text)
+
+                    return " ".join(content) or None
+
+        except Exception as exc:
+            log.warning(
+                "OPSS : impossible de récupérer Hazard pour %s : %s",
+                url,
+                exc,
+            )
+
+        return None
+
     # --------------------------------------------------
     # COLLECTE DES ALERTES
     # --------------------------------------------------
-            r.raise_for_status()
-
-        soup = BeautifulSoup(r.text, "html.parser")
-
-        for heading in soup.find_all(["h2", "h3"]):
-            if heading.get_text(" ", strip=True).lower() == "hazard":
-                content = []
-                for element in heading.find_all_next():
-                    if element.name in ["h2", "h3"]:
-                        break
-                    if element.name in ["p", "li"]:
-                        text = element.get_text(" ", strip=True)
-                        if text:
-                            content.append(text)
-
-                return " ".join(content) or None
-
-    except Exception as exc:
-        log.warning("OPSS : impossible de récupérer Hazard pour %s : %s", url, exc)
-
-    return None
+    def fetch(
+        self,
+        since: date,
+        until: date,
+    ) -> Iterator[dict]:
     def fetch(
         self,
         since: date,
