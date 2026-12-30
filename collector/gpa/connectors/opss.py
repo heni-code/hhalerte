@@ -1,4 +1,4 @@
-
+    
 """Connecteur OPSS (Royaume-Uni) — API publiques GOV.UK.
 
 Source : GOV.UK Search API et Content API.
@@ -16,7 +16,7 @@ Règles GPA :
 """
 
 from __future__ import annotations
-
+from bs4 import BeautifulSoup
 import logging
 from datetime import date
 from typing import Iterator
@@ -125,7 +125,27 @@ class OPSSConnector(Connector):
     # --------------------------------------------------
     # COLLECTE DES ALERTES
     # --------------------------------------------------
+     r.raise_for_status()
 
+        soup = BeautifulSoup(r.text, "html.parser")
+
+        for heading in soup.find_all(["h2", "h3"]):
+            if heading.get_text(" ", strip=True).lower() == "hazard":
+                content = []
+                for element in heading.find_all_next():
+                    if element.name in ["h2", "h3"]:
+                        break
+                    if element.name in ["p", "li"]:
+                        text = element.get_text(" ", strip=True)
+                        if text:
+                            content.append(text)
+
+                return " ".join(content) or None
+
+    except Exception as exc:
+        log.warning("OPSS : impossible de récupérer Hazard pour %s : %s", url, exc)
+
+    return None
     def fetch(
         self,
         since: date,
@@ -251,7 +271,7 @@ class OPSSConnector(Connector):
                 raw["_public_updated_at"] = (
                     metadata.get("public_updated_at")
                 )
-
+                rec["hazard"] = self.get_hazard(rec["link"])
                 yield raw
 
             # Pagination
@@ -346,7 +366,9 @@ class OPSSConnector(Connector):
 
             "risk_level_basis": basis,
 
-            "hazard_original": None,
+            "hazard_original": trunc(
+                redact((raw.get("hazard") or "").strip() or None), 2000
+             ),
 
             "description_original": desc,
 
