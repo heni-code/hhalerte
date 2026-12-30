@@ -1,7 +1,8 @@
 name: Collecte GPA
 on:
   schedule:
-    - cron: "0 */6 * * *"
+    - cron: "0 7 * * *"
+    - cron: "05 15 * * *"
   workflow_dispatch:
     inputs:
       source:
