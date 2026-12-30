@@ -29,6 +29,28 @@ def _known(v: str | None) -> str | None:
     return None if v.lower() in ("", "unknown", "not specified", "non spécifié", "inconnu") else v
 
 
+# Types de risque officiels de Safety Gate (libellés anglais du portail) -> français
+RISK_TYPES_FR = [("environment", "Environnement"), ("chemical", "Chimique"), ("fire", "Incendie"), ("burn", "Brûlures"),
+                 ("electric", "Choc électrique"), ("chok", "Étouffement"), ("strangul", "Strangulation"),
+                 ("suffoc", "Suffocation"), ("injur", "Blessures"), ("cut", "Coupures"), ("drown", "Noyade"),
+                 ("hearing", "Atteinte à l’audition"), ("sight", "Atteinte à la vue"), ("microbio", "Microbiologique"),
+                 ("radiation", "Rayonnement"), ("explos", "Explosion"), ("fall", "Chute"),
+                 ("health", "Risque pour la santé"), ("other", "Autre")]
+
+
+def official_risk_types(risk_block: dict | None) -> list[str]:
+    """Type(s) de risque indiqué(s) par Safety Gate (champ « Type de risque » de la fiche officielle), en français."""
+    out: list[str] = []
+    for t in (risk_block or {}).get("riskType") or []:
+        name = (t.get("name") or "").replace("_", " ").replace("-", " ").strip()
+        if not name:
+            continue
+        label = next((fr for key, fr in RISK_TYPES_FR if key in name.lower()), name.capitalize())
+        if label not in out:
+            out.append(label)
+    return out
+
+
 def _join(items: list | None, key: str) -> str | None:
     return ", ".join(x for x in (_known(i.get(key)) for i in items or []) if x) or None
 
@@ -48,6 +70,8 @@ class SafetyGateWebConnector(Connector):
 
     def fetch(self, since: date, until: date) -> Iterator[dict]:
         seen: set[int] = set()
+        failed: list[int] = []
+        done = 0
         for page in range(MAX_PAGES):
             r = self.session.post(LIST, json={"language": "en", "page": str(page)}, timeout=60)
             r.raise_for_status()
@@ -56,7 +80,7 @@ class SafetyGateWebConnector(Connector):
                 raise ValueError("Safety Gate : réponse inattendue (champ « content » absent)")
             fresh = [c for c in content if c["id"] not in seen]
             if not fresh:
-                return
+                break
             recent = 0
             for item in fresh:
                 seen.add(item["id"])
@@ -65,16 +89,24 @@ class SafetyGateWebConnector(Connector):
                     recent += 1
                 if not since <= day <= until:
                     continue
-                en = self._detail(item["id"], "en")
+                try:
+                    en = self._detail(item["id"], "en")
+                except Exception as e:  # noqa: BLE001 — une alerte illisible est ignorée (relue à la prochaine collecte)
+                    failed.append(item["id"])
+                    log.warning("Alerte %s ignorée, détail illisible : %s", item["id"], str(e)[:300])
+                    continue
                 try:
                     fr = self._detail(item["id"], "fr")
                 except Exception as e:  # noqa: BLE001
                     log.warning("Alerte %s : version française indisponible (%s)", item["id"], e)
                     fr = None
                 log.info("Safety Gate %s publiée le %s", en.get("reference"), day)
+                done += 1
                 yield {"en": en, "fr": fr}
             if not recent:          # toute la page est plus ancienne que la période demandée
-                return
+                break
+        if failed and len(failed) > max(5, 0.2 * (done + len(failed))):
+            raise RuntimeError(f"Safety Gate : {len(failed)} alertes illisibles sur {done + len(failed)} (ex. {failed[:5]}) — l'API a peut-être changé")
 
     def normalize(self, raw: dict) -> dict:
         en, fr = raw["en"], raw.get("fr") or {}
@@ -90,6 +122,9 @@ class SafetyGateWebConnector(Connector):
         level, basis = assess_risk(" ".join(filter(None, [danger, types.lower(), desc])))
         if str((en.get("notificationType") or {}).get("code", "")).startswith("A12"):
             level, basis = "high", "Alerte Safety Gate de type article 12 (risque grave) → élevé, classification indicative"
+        official = official_risk_types(risk_b)
+        if official:                      # exposé via risk_level_basis (affiché dans la colonne « Type de risque »)
+            basis = f"{basis} — Type de risque officiel : {' / '.join(official)}"
         photos = sorted(p.get("photos") or [], key=lambda x: not x.get("mainPicture"))
         return {
             "source_record_id": en["reference"],
@@ -107,5 +142,7 @@ class SafetyGateWebConnector(Connector):
             "official_url": f"{BASE}/screen/webReport/alertDetail/{en['id']}?lang=en",
             "image_url": f"{BASE}/public/api/notification/image/{photos[0]['id']}" if photos else None,
             "original_language": "en",
-            "raw_data": raw, "content_hash": content_hash(raw),
+            "raw_data": raw,
+            # le type de risque entre dans l'empreinte : les alertes déjà en base sont mises à jour à la prochaine collecte
+            "content_hash": content_hash({**raw, "_types_risque": official}) if official else content_hash(raw),
         }

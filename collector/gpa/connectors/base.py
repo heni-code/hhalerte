@@ -11,6 +11,20 @@ from urllib3.util.retry import Retry
 
 log = logging.getLogger("gpa")
 
+# Une réponse qui n'est pas du JSON (page d'erreur, blocage, maintenance…) donnait « Expecting value » sans dire d'où elle venait.
+_original_json = requests.models.Response.json
+
+
+def _json_with_context(self, **kwargs):
+    try:
+        return _original_json(self, **kwargs)
+    except ValueError as e:
+        raise ValueError(f"Réponse non JSON de {self.url} (HTTP {self.status_code}, {self.headers.get('content-type')}) : "
+                         f"{self.text[:200]!r}") from e
+
+
+requests.models.Response.json = _json_with_context
+
 
 def make_session() -> requests.Session:
     """Session HTTP avec tentatives de reconnexion (erreurs réseau, 429, 5xx)."""
