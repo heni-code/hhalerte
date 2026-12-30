@@ -168,11 +168,6 @@ class OPSSConnector(Connector):
         since: date,
         until: date,
     ) -> Iterator[dict]:
-    def fetch(
-        self,
-        since: date,
-        until: date,
-    ) -> Iterator[dict]:
 
         start = 0
 
