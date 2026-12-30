@@ -125,7 +125,7 @@ class OPSSConnector(Connector):
     # --------------------------------------------------
     # COLLECTE DES ALERTES
     # --------------------------------------------------
-     r.raise_for_status()
+            r.raise_for_status()
 
         soup = BeautifulSoup(r.text, "html.parser")
 
