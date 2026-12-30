@@ -19,15 +19,25 @@ export default function Alerts() {
 
   const opts = useAsync(async () => {
     if (!configured) return { countries: [], sources: [], origins: [] };
-    const st = unwrap(await supabase.rpc('get_public_stats')).data;
-    const so = unwrap(await supabase.from('sources').select('id,name').neq('id', 'manual').order('name')).data;
+    // Requêtes en parallèle ; la fonction légère get_filter_options (migration 007) remplace le calcul complet des statistiques.
+    const [so, fo] = await Promise.all([
+      supabase.from('sources').select('id,name').neq('id', 'manual').order('name').then(unwrap),
+      supabase.rpc('get_filter_options').then((r) => (r.error ? null : r.data)),
+    ]);
+    let countries, origins;
+    if (fo) { countries = fo.countries; origins = fo.origins; } else {   // repli tant que la migration 007 n'est pas exécutée
+      const [st, or] = await Promise.all([
+        supabase.rpc('get_public_stats').then(unwrap),
+        supabase.from('public_alerts').select('country_origin').not('country_origin', 'is', null).order('publication_date', { ascending: false }).limit(1000).then(unwrap),
+      ]);
+      countries = st.data.by_country.map((c) => c.key).filter(Boolean);
+      origins = [...new Set(or.data.map((x) => x.country_origin).filter(Boolean))].sort();
+    }
     const ORDRE = ['safety_gate', 'rappelconso', 'oecd', 'opss', 'samr', 'cpsc', 'nhtsa', 'health_canada'];
     const rang = (x) => { const i = ORDRE.indexOf(x.id); return i < 0 ? ORDRE.length : i; };
-    so.sort((a, b) => rang(a) - rang(b));
-    const or = unwrap(await supabase.from('public_alerts').select('country_origin').not('country_origin', 'is', null).order('publication_date', { ascending: false }).limit(1000)).data;
-    const origins = [...new Set(or.map((x) => x.country_origin).filter(Boolean))].sort();
-    return { origins, countries: st.by_country.map((c) => c.key).filter(Boolean), sources: so };
-  }, []);
+    const sources = [...so.data].sort((x, y) => rang(x) - rang(y));
+    return { origins, countries, sources };
+  }, [], { key: 'alerts:opts' });
 
   const res = useAsync(async () => {
     if (!configured) return { rows: [], count: 0 };
@@ -46,7 +56,7 @@ export default function Alerts() {
     if (f.to) q = q.lte('publication_date', f.to);
     const r = unwrap(await q.order('publication_date', { ascending: false }).order('id').range((page - 1) * SIZE, page * SIZE - 1));
     return { rows: r.data, count: r.count || 0 };
-  }, [sp.toString()]);
+  }, [sp.toString()], { key: `alerts:${sp.toString()}`, keepPrevious: true });
 
   const apply = (e) => {
     e.preventDefault();
@@ -84,10 +94,10 @@ export default function Alerts() {
       </form>
       {res.error && <div className="error">Erreur de chargement : {res.error}</div>}
       {res.loading ? <p className="muted">Chargement…</p> : res.data?.rows.length ? (
-        <>
+        <div style={{ opacity: res.refreshing ? 0.5 : 1, transition: 'opacity .15s' }} aria-busy={res.refreshing}>
           <ul className="rows" style={{ borderTop: '2px solid var(--ink)' }}>{res.data.rows.map((a) => <AlertRow key={a.id} a={a} />)}</ul>
           <Pager page={page} total={res.data.count} size={SIZE} onChange={goto} />
-        </>
+        </div>
       ) : <p>Aucune alerte ne correspond à ces critères. Élargissez la période ou retirez un filtre.</p>}
     </>
   );

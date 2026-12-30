@@ -127,16 +127,14 @@ function Dangers() {
   const r = useAsync(async () => {
     if (!configured) return [];
     const depuis = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
-    const rows = [];
-    for (let p = 0; p < 10; p += 1) {
-      const d = unwrap(await supabase.from('public_alerts')
-        .select('id,product_name,title_fr,title_original,publication_date,hazard_original,hazard_fr,description_original,source_name')
-        .gte('publication_date', depuis).order('publication_date', { ascending: false }).order('id').range(p * 1000, p * 1000 + 999)).data;
-      rows.push(...d);
-      if (d.length < 1000) break;
-    }
-    return rows;
-  }, [days]);
+    const page = (p) => supabase.from('public_alerts')
+      .select('id,product_name,title_fr,title_original,publication_date,hazard_original,hazard_fr,description_original,source_name', p === 0 ? { count: 'exact' } : undefined)
+      .gte('publication_date', depuis).order('publication_date', { ascending: false }).order('id').range(p * 1000, p * 1000 + 999);
+    const first = unwrap(await page(0));                       // la première page donne le total...
+    const pages = Math.min(10, Math.ceil((first.count || first.data.length) / 1000));
+    const rest = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, i) => page(i + 1).then(unwrap)));   // ...les autres arrivent en parallèle
+    return [...first.data, ...rest.flatMap((x) => x.data)];
+  }, [days], { key: `dangers:${days}` });
   const all = r.data || [];
   const types = compter(all, DANGERS);
   const rows = types.find((t) => t.key === type)?.rows || [];

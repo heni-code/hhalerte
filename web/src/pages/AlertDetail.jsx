@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { useState } from 'react';
 import { configured, supabase, unwrap } from '../supabase.js';
 import { useAsync } from '../hooks.js';
-import { countryName, fmtDate, fmtDateTime, measureLabel, riskLabel, sectorLabel, titleOf, val, NA } from '../labels.js';
+import { countryName, fmtDate, fmtDateTime, measureLabel, riskLabel, riskType, sectorLabel, titleOf, val, NA } from '../labels.js';
 
 export default function AlertDetail() {
   const { id } = useParams();
@@ -46,6 +46,7 @@ export default function AlertDetail() {
         <dt>Organisme à l’origine</dt><dd>{val(a.source_name)}</dd>
         <dt>Date de publication</dt><dd>{fmtDate(a.publication_date)}</dd>
         <dt>Date de collecte par GPA</dt><dd>{fmtDateTime(a.collection_date)}</dd>
+        <dt>Type de risque</dt><dd>{riskType(a)}</dd>
         <dt>Mesure</dt><dd>{measureLabel(a.measure_type)}{a.measure_detail ? ` — ${a.measure_detail}` : ''}</dd>
       </dl>
 
@@ -53,7 +54,7 @@ export default function AlertDetail() {
       <p>{frHazard || NA}</p>
       <h2>Description</h2>
       <p style={{ whiteSpace: 'pre-line' }}>{frDesc || NA}</p>
-      {a.risk_level_basis && <div className="callout"><b>Niveau de risque GPA : </b>classification indicative et automatique, qui n’est pas une évaluation de l’autorité d’origine. {a.risk_level_basis}.</div>}
+      {a.risk_level_basis && <div className="callout"><b>Niveau de risque GPA : </b>classification indicative et automatique, qui n’est pas une évaluation de l’autorité d’origine. {a.risk_level_basis.replace(/\s*— Type de risque officiel : .+$/, '')}.</div>}
 
       <h2>Texte de l’avis</h2>
       <div className="tabs" role="tablist">
