@@ -43,6 +43,7 @@ const RISK_TYPES = [
   ['Incendie / explosion', /incendi|depart de feu|\bfeu\b|\bfire\b|surchauff|echauff|overheat|inflamm|flamm|ignit|explos|combust|thermal runaway|emballement/],
   ['Brûlure', /brulur|\bburns?\b|scald|ebouillant/],
   ['Sécurité routière', /accident|collision|\bcrash|frein|brake|airbag|steering|perte de controle|loss of control|conduite/],
+  ['Environnement', /environnement|environment|pollu|ozone|ecosysteme|biodivers|dechet/],
   ['Chimique / toxique', /chimi|toxi|plomb|\blead\b|cadmium|nickel|phtalat|phthalat|\bcmr\b|carcinog|poison|empoisonn|substance|solvant|benzene|formaldehy|mercur|irritation/],
   ['Blessure / chute', /blessur|coupur|lacerat|chute|tomb|ecrasement|pincement|fractur|injur|\bcuts?\b|\bfalls?\b|tip.?over|bascul|crush|pinch|entrap|coince|trauma/],
   ['Audition / vision', /auditi|hearing|\bvision\b|\bvue\b|\boeil\b|\byeux\b|\beyes?\b/],
@@ -50,6 +51,9 @@ const RISK_TYPES = [
 ];
 const typeOf = (text) => { const t = plain(text); const hit = RISK_TYPES.find(([, rx]) => rx.test(t)); return hit ? hit[0] : null; };
 export function riskType(a) {
+  // Type de risque officiel (Safety Gate), transmis par le collecteur dans risk_level_basis
+  const official = /Type de risque officiel : (.+?)\s*$/.exec(a.risk_level_basis || '');
+  if (official) return official[1];
   const hazard = a.hazard_fr || a.hazard_original;
   return typeOf(hazard) || typeOf(`${a.title_fr || ''} ${a.title_original || ''}`) || (hazard ? 'Autre danger' : NA);
 }
