@@ -23,11 +23,11 @@ export default function Layout() {
           <nav aria-label="Navigation principale">
             <NavLink to="/" end>Accueil</NavLink>
             <NavLink to="/alertes">Toutes les alertes</NavLink>
-            <NavLink to="/market/toys">Veille du marché tunisien</NavLink>
-            <NavLink to="/sources">Sources officielles</NavLink>
+            <NavLink to="/market/toys">Veille du marché </NavLink>
+            <NavLink to="/sources">Sources </NavLink>
             <NavLink to="/stats">Statistiques</NavLink>
-            <NavLink to="/methodologie">Méthodologie</NavLink>
-            <NavLink to="/a-propos">À propos</NavLink>
+          {/*<NavLink to="/methodologie">Méthodologie</NavLink>
+            <NavLink to="/a-propos">À propos</NavLink>*/}
           </nav>
         </div>
       </header>
@@ -57,7 +57,7 @@ export default function Layout() {
           <nav aria-label="Pied de page">
             <Link to="/contact">Contact</Link>
             <Link to="/mentions-legales">Mentions légales et confidentialité</Link>
-            <Link to="/admin">Administration</Link>
+          {/*  <Link to="/admin">Administration</Link>*/}
           </nav>
         </div>
       </footer>
