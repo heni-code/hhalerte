@@ -55,9 +55,9 @@ export default function Layout() {
         <div className="wrap">
           <span>© Global Product Alerts — données issues des autorités officielles citées sur chaque fiche.</span>
           <nav aria-label="Pied de page">
-            <Link to="/contact">Contact</Link>
+        {/*     <Link to="/contact">Contact</Link>
             <Link to="/mentions-legales">Mentions légales et confidentialité</Link>
-          {/*  <Link to="/admin">Administration</Link>*/}
+           <Link to="/admin">Administration</Link>*/}
           </nav>
         </div>
       </footer>
