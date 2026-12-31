@@ -23,7 +23,7 @@ export default function Layout() {
           <nav aria-label="Navigation principale">
             <NavLink to="/" end>Accueil</NavLink>
             <NavLink to="/alertes">Toutes les alertes</NavLink>
-            <NavLink to="/market/toys">Veille du marché </NavLink>
+            {/* <NavLink to="/market/toys">Veille du marché </NavLink>*/}
             <NavLink to="/sources">Sources </NavLink>
             <NavLink to="/stats">Statistiques</NavLink>
           {/*<NavLink to="/methodologie">Méthodologie</NavLink>
