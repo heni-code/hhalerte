@@ -43,7 +43,7 @@ export default function AlertRow({ a, compact = false }) {
         {a.image_url && imgOk && (
           <img className="thumb" src={a.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setImgOk(false)} />
         )}
-        <div className="meta"><b>{val(a.product_name)}</b>{a.brand ? ` — ${a.brand}` : ''}</div>
+        <div className="meta"><b>{!/[\u4e00-\u9fff]/.test(a.product_name || '') && val(a.product_name)}</b>{a.brand ? ` — ${a.brand}` : ''}</div>
         {(a.hazard_fr || a.hazard_original) && <div className="hazard" title={a.hazard_fr || a.hazard_original}><b>Danger :</b> {a.hazard_fr || a.hazard_original}</div>}
         <div className="meta">
           <span className={`tag ${a.risk_level || 'none'}`}>Risque {riskLabel(a.risk_level).toLowerCase()}</span>{' '}
